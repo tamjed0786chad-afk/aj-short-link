@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="A J SHORT LINK — Create, manage and track your short links.">
+  <meta name="theme-color" content="#101a35"><title>A J SHORT LINK — Smart URL Shortener</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="/"><span class="brand-mark">AJ</span><span>A J <b>SHORT LINK</b><small>SHORTEN · SHARE · TRACK</small></span></a>
+  <nav><a href="#features">Features</a><a href="#plans">Pricing</a><a href="#support">Support</a><button id="theme" class="icon-btn" aria-label="Toggle theme">☾</button><button id="logout" class="btn btn-outline" hidden>Logout</button></nav>
+</header>
+<main>
+  <section id="auth" class="auth-layout">
+    <div class="hero-copy"><span class="eyebrow">SIMPLE. FAST. SMART.</span><h1>লম্বা লিংককে ছোট করুন,<br><em>ক্লিকের হিসাব রাখুন।</em></h1><p>A J SHORT LINK দিয়ে সহজেই URL ছোট করুন এবং আপনার সব লিংক এক জায়গা থেকে পরিচালনা করুন।</p>
+      <div class="hero-points"><span>✓ সহজ Link Management</span><span>✓ Click Tracking</span><span>✓ Secure Account</span></div>
+    </div>
+    <div class="auth-card card"><div class="auth-tabs"><button id="loginTab" class="tab active">Log in</button><button id="regTab" class="tab">Create account</button></div>
+      <div class="auth-heading"><span class="eyebrow">WELCOME TO AJ</span><h2 id="authTitle">Welcome back</h2><p id="authSub">আপনার অ্যাকাউন্টে প্রবেশ করুন।</p></div>
+      <label for="email">Gmail address</label><input id="email" type="email" autocomplete="email" placeholder="name@gmail.com">
+      <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" placeholder="কমপক্ষে ৮ অক্ষর">
+      <button id="authGo" class="btn btn-primary full">Log in <span>→</span></button><p id="authMsg" class="message" aria-live="polite"></p>
+      <small class="muted auth-note">নতুন অ্যাকাউন্টে Gmail verification প্রয়োজন হবে।</small>
+    </div>
+  </section>
+
+  <section id="dashboard" hidden>
+    <div class="dash-heading"><div><span class="eyebrow">YOUR WORKSPACE</span><h1>Dashboard</h1><p>আপনার লিংক ও সাবস্ক্রিপশন পরিচালনা করুন।</p></div><button id="settingsBtn" class="btn btn-outline">⚙ Settings</button></div>
+    <div class="stats-grid"><article class="stat card"><span>Available links</span><strong id="left">—</strong><small>বাকি লিংক</small></article><article class="stat card"><span>Days left</span><strong id="days">—</strong><small>মেয়াদ বাকি</small></article><article class="stat card"><span>Total links</span><strong id="total">0</strong><small>মোট তৈরি</small></article><article class="stat card"><span>Total clicks</span><strong id="clicks">0</strong><small>সর্বমোট ক্লিক</small></article></div>
+    <section class="card section-card"><div class="section-title"><div><span class="eyebrow">CREATE A LINK</span><h2>Shorten your URL</h2></div><span class="pill">Instant redirect</span></div><div class="create-row"><input id="longUrl" type="url" placeholder="https://example.com/your-long-url"><button id="make" class="btn btn-primary">Shorten URL <span>→</span></button></div><p id="linkMsg" class="message" aria-live="polite"></p></section>
+    <section class="card section-card"><div class="section-title"><div><span class="eyebrow">LINK LIBRARY</span><h2>My Links</h2></div></div><div class="table-wrap"><table><thead><tr><th>Short link / Destination</th><th>Clicks</th><th>Status</th><th>Actions</th></tr></thead><tbody id="rows"><tr><td colspan="4" class="empty">আপনার তৈরি করা লিংক এখানে দেখা যাবে।</td></tr></tbody></table></div></section>
+    <section class="card section-card" id="plans"><div class="section-title"><div><span class="eyebrow">UPGRADE YOUR PLAN</span><h2>Subscription plans</h2><p>পেমেন্ট যাচাই করে Admin সাবস্ক্রিপশন চালু করবেন।</p></div></div>
+      <div class="plans-grid"><article class="plan"><span>7 DAYS</span><strong>$2</strong><p>400 links · 7 days</p><button data-plan="p7" class="btn btn-outline full">Choose plan</button></article><article class="plan featured"><span>15 DAYS</span><strong>$3</strong><p>500 links · 15 days</p><button data-plan="p15" class="btn btn-primary full">Choose plan</button></article><article class="plan"><span>30 DAYS</span><strong>$5</strong><p>1,300 links · 30 days</p><button data-plan="p30" class="btn btn-outline full">Choose plan</button></article></div>
+      <div class="payment-box"><div><h3>Payment details</h3><p id="selected" class="muted">প্রথমে একটি প্যাকেজ নির্বাচন করুন।</p></div><div class="payment-details"><p><b>bKash:</b> +880 1777-986976</p><p><b>Binance Pay ID:</b> 1175782255</p><p class="muted">bKash-এ টাকা পাঠিয়ে Transaction ID দিন। Binance Pay-তে USD পেমেন্টের স্ক্রিনশট দিন। BDT-এর সঠিক পরিমাণ Admin-এর কাছ থেকে নিশ্চিত করুন।</p></div>
+        <label for="method">Payment method</label><select id="method"><option value="bkash">bKash</option><option value="binance">Binance Pay</option></select>
+        <label for="txn">Transaction ID <span class="muted">(শুধু bKash)</span></label><input id="txn" placeholder="bKash Transaction ID">
+        <label for="proof">Payment screenshot</label><input id="proof" type="file" accept="image/png,image/jpeg,image/webp">
+        <button id="submitOrder" class="btn btn-primary">Submit payment for review</button><p id="orderMsg" class="message" aria-live="polite"></p>
+      </div>
+    </section>
+    <section id="settings" class="card section-card" hidden><div class="section-title"><div><span class="eyebrow">ACCOUNT</span><h2>Settings & Support</h2></div></div><p>Support: <a href="https://t.me/Blackboy0025" target="_blank" rel="noopener">@Blackboy0025</a></p><div id="adminArea" hidden><h3>Admin Panel</h3><button id="admin" class="btn btn-outline">Open Admin Inbox</button><div id="inbox" class="inbox-list"></div></div></section>
+  </section>
+  <section id="features" class="public-features"><div><span class="eyebrow">BUILT FOR SIMPLE WORKFLOWS</span><h2>সব লিংক, এক ড্যাশবোর্ডে</h2></div><div class="feature-grid"><article class="feature card"><b>01</b><h3>Easy shortening</h3><p>যেকোনো বৈধ HTTP বা HTTPS URL ছোট করুন।</p></article><article class="feature card"><b>02</b><h3>Click tracking</h3><p>প্রতিটি লিংকের মোট ক্লিক দেখুন।</p></article><article class="feature card"><b>03</b><h3>Manage anytime</h3><p>লিংক Edit, Stop, Start বা Delete করুন।</p></article></div></section>
+</main>
+<footer id="support"><b>A J SHORT LINK</b><span>Shorten · Share · Track</span><a href="https://t.me/Blackboy0025" target="_blank" rel="noopener">Support @Blackboy0025</a></footer>
+<script src="/app.js"></script>
+</body></html>
