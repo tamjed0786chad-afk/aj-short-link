@@ -9,7 +9,7 @@ const adminDb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_
 });
 const $ = id => document.getElementById(id);
 const PLAN_INFO = {
- p7:{label:"$2 · 700 links · 7 days",days:7,links:700,usd:2},
+ p7:{label:"$2 · 400 links · 7 days",days:7,links:400,usd:2},
  p15:{label:"$3 · 500 links · 15 days",days:15,links:500,usd:3},
  p30:{label:"$5 · 1,300 links · 30 days",days:30,links:1300,usd:5}
 };
@@ -58,7 +58,7 @@ async function refreshDashboard(){
  const now=Date.now(),paidEnd=profile.subscription_expires_at?new Date(profile.subscription_expires_at):null,paid=paidEnd&&paidEnd.getTime()>now;
  const trialEnd=new Date(new Date(profile.trial_started_at).getTime()+3*86400000),trial=!paid&&trialEnd.getTime()>now;
  const remaining=paid?profile.subscription_links_total-profile.subscription_links_used:trial?profile.trial_links_total-profile.trial_links_used:0,end=paid?paidEnd:trial?trialEnd:null;
- const planName=paid?(profile.subscription_links_total===700?PLAN_INFO.p7.label:profile.subscription_links_total===600?"$2 · 600 links · 7 days (legacy)":profile.subscription_links_total===400?"$2 · 400 links · 7 days (legacy)":profile.subscription_links_total===500?PLAN_INFO.p15.label:profile.subscription_links_total===1300?PLAN_INFO.p30.label:"Paid subscription"):trial?"Free Trial · 20 links · 3 days":"Expired — choose a plan";
+ const planName=paid?(profile.subscription_links_total===400?PLAN_INFO.p7.label:profile.subscription_links_total===600?"$2 · 600 links · 7 days (legacy)":profile.subscription_links_total===500?PLAN_INFO.p15.label:profile.subscription_links_total===1300?PLAN_INFO.p30.label:"Paid subscription"):trial?"Free Trial · 20 links · 3 days":"Expired — choose a plan";
  $("currentPlan").textContent=planName;
  $("left").textContent=Math.max(0,remaining);$("days").textContent=end?Math.max(0,Math.ceil((end.getTime()-now)/86400000)):0;
  $("total").textContent=links.length;$("clicks").textContent=links.reduce((s,x)=>s+Number(x.clicks||0),0);
