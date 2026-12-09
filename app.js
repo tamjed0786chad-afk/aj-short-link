@@ -9,7 +9,7 @@ const adminDb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_
 });
 const $ = id => document.getElementById(id);
 const PLAN_INFO = {
- p7:{label:"$2 · 400 links · 7 days",days:7,links:400,usd:2},
+ p7:{label:"$2 · 600 links · 7 days",days:7,links:600,usd:2},
  p15:{label:"$3 · 500 links · 15 days",days:15,links:500,usd:3},
  p30:{label:"$5 · 1,300 links · 30 days",days:30,links:1300,usd:5}
 };
@@ -80,7 +80,7 @@ $("adminLoginBtn").addEventListener("click",async()=>{
  if(email!==ADMIN_EMAIL)return message("adminMsg","এই Gmail Admin হিসেবে অনুমোদিত নয়।",true);
  if(!validPassword(password))return message("adminMsg","Admin password ৮–১২ অক্ষরের হতে হবে।",true);
  if(adminLoginInProgress)return;adminLoginInProgress=true;$("adminLoginBtn").disabled=true;
- try{const {error}=await adminDb.auth.signInWithPassword({email,password});if(error)throw error;const {data:{user:verified}}=await adminDb.auth.getUser();if((verified?.email||"").toLowerCase()!==ADMIN_EMAIL)throw Error("Admin verification failed");adminUser=verified;isAdminSession=true;show("dashboard",false);show("adminPanel",true);show("settings",false);await loadAdminInbox()}
+ try{const {error}=await adminDb.auth.signInWithPassword({email,password});if(error)throw error;const {data:{user:verified}}=await adminDb.auth.getUser();if((verified?.email||"").toLowerCase()!==ADMIN_EMAIL)throw Error("Admin verification failed");adminUser=verified;isAdminSession=true;show("dashboard",false);show("adminPanel",true);show("settings",false);await loadAdminInbox();await loadAdminAccounts("registered")}
  catch(e){message("adminMsg",friendlyError(e),true)}
  finally{adminLoginInProgress=false;$("adminLoginBtn").disabled=false}
 });
@@ -88,10 +88,40 @@ $("adminForgot").addEventListener("click",async()=>{const email=$("adminEmail").
 $("adminBack").addEventListener("click",()=>{show("adminPanel",false);show("dashboard",!!user);show("auth",!user);show("features",!user);isAdminSession=false});
 $("adminLogout").addEventListener("click",async()=>{await adminDb.auth.signOut();adminUser=null;isAdminSession=false;show("adminPanel",false);show("dashboard",!!user);show("auth",!user);show("features",!user);message("adminMsg","Admin থেকে Logout হয়েছে।")});
 $("refreshOrders").addEventListener("click",loadAdminInbox);
+
+let adminAccountView="registered";
+$("refreshAccounts").addEventListener("click",()=>loadAdminAccounts(adminAccountView));
+document.querySelectorAll("[data-account-view]").forEach(b=>b.addEventListener("click",()=>loadAdminAccounts(b.dataset.accountView)));
+async function loadAdminAccounts(view=adminAccountView){
+ if(!isAdminSession||(adminUser?.email||"").toLowerCase()!==ADMIN_EMAIL)return;
+ const summary=$("accountSummary"),body=$("accounts");
+ summary.textContent="অ্যাকাউন্টের তথ্য যাচাই করা হচ্ছে…";
+ const {data:allowed,error:authError}=await adminDb.rpc("aj_admin_authorized");
+ if(authError||allowed!==true){summary.textContent="Admin অনুমতি যাচাই হয়নি।";body.innerHTML='<tr><td colspan="8" class="empty">Access denied.</td></tr>';return}
+ const fn=view==="live"?"aj_admin_list_live_accounts":"aj_admin_list_registered_users";
+ const {data,error}=await adminDb.rpc(fn);
+ if(error){summary.textContent="অ্যাকাউন্ট তালিকা লোড হয়নি: "+friendlyError(error);body.innerHTML='<tr><td colspan="8" class="empty">তথ্য পাওয়া যায়নি।</td></tr>';return}
+ const rows=Array.isArray(data)?data:Array.isArray(data?.accounts)?data.accounts:Array.isArray(data?.users)?data.users:[];
+ adminAccountView=view;
+ document.querySelectorAll("[data-account-view]").forEach(b=>{const active=b.dataset.accountView===view;b.classList.toggle("btn-primary",active);b.classList.toggle("btn-outline",!active)});
+ summary.textContent=(view==="live"?"Live accounts: ":"Registered users: ")+rows.length;
+ body.innerHTML=rows.length?rows.map(x=>{
+  const email=x.email??"—",created=x.created_at?new Date(x.created_at).toLocaleDateString():"—";
+  const status=String(x.status??x.account_status??"—").toUpperCase();
+  const pkg=x.package_name??x.package??x.plan_name??"—";
+  const days=x.days_remaining??x.days_left??"—";
+  const used=x.links_used??x.subscription_links_used??x.trial_links_used??"—";
+  const left=x.links_remaining??"—";
+  const createdLinks=x.links_created??x.total_links_created??"—";
+  const statusText=status==="PAID"?"Paid":status==="FREE"?"Free":status==="EXPIRED"?"Expired":status;
+  return "<tr><td>"+escapeHtml(email)+"</td><td>"+escapeHtml(created)+"</td><td>"+escapeHtml(statusText)+"</td><td>"+escapeHtml(pkg)+"</td><td>"+escapeHtml(days)+"</td><td>"+escapeHtml(used)+"</td><td>"+escapeHtml(left)+"</td><td>"+escapeHtml(createdLinks)+"</td></tr>";
+ }).join(""):'<tr><td colspan="8" class="empty">কোনো অ্যাকাউন্ট পাওয়া যায়নি।</td></tr>';
+}
+
 async function loadAdminInbox(){if(!isAdminSession||(adminUser?.email||"").toLowerCase()!==ADMIN_EMAIL)return alert("Admin access denied");const {data,error}=await adminDb.from("orders").select("id,user_id,email,plan,payment_method,transaction_id,proof_path,status,created_at").order("created_at",{ascending:false});if(error)return alert(friendlyError(error));$("inbox").innerHTML=data.length?data.map(o=>`<article class="order-card"><b>${escapeHtml(o.email)}</b><p>${escapeHtml(PLAN_INFO[o.plan]?.label||o.plan)} · ${o.payment_method==="binance"?"USD payment":"bKash payment"} · <b>${escapeHtml(o.status)}</b></p><p>Transaction ID: ${escapeHtml(o.transaction_id||"Not required")}</p><p>Submitted: ${escapeHtml(new Date(o.created_at).toLocaleString())}</p><div class="order-actions"><button data-admin-action="proof" data-path="${escapeHtml(o.proof_path)}">View proof</button>${o.status==="pending"?`<button class="btn btn-primary" data-admin-action="approve" data-id="${escapeHtml(o.id)}">Approve</button><button data-admin-action="reject" data-id="${escapeHtml(o.id)}">Reject</button>`:""}</div></article>`).join(""):'<p class="muted">এখনো কোনো অর্ডার জমা হয়নি।</p>'}
 $("inbox").addEventListener("click",async e=>{const b=e.target.closest("button[data-admin-action]");if(!b)return;b.disabled=true;try{if(b.dataset.adminAction==="proof"){const w=window.open("about:blank","_blank");const {data,error}=await adminDb.storage.from("payment-proofs").createSignedUrl(b.dataset.path,300);if(error){w?.close();throw error}if(w)w.location.href=data.signedUrl;else alert("Popup allow করে আবার চাপুন।")}else if(b.dataset.adminAction==="approve"){if(!confirm("পেমেন্ট যাচাই করেছেন? Approve করলে সাবস্ক্রিপশন চালু হবে।"))return;const {error}=await adminDb.rpc("approve_subscription_order",{order_id:b.dataset.id});if(error)throw error;await loadAdminInbox()}else if(b.dataset.adminAction==="reject"){if(!confirm("এই অর্ডার Reject করবেন?"))return;const {error}=await adminDb.from("orders").update({status:"rejected"}).eq("id",b.dataset.id);if(error)throw error;await loadAdminInbox()}}catch(e){alert(friendlyError(e))}finally{b.disabled=false}});
 $("logout").addEventListener("click",async()=>{await db.auth.signOut();location.reload()});
 $("theme").addEventListener("click",()=>{document.body.classList.toggle("dark");$("theme").textContent=document.body.classList.contains("dark")?"☀":"☾"});
 db.auth.onAuthStateChange(async(event,session)=>{if(event==="PASSWORD_RECOVERY"){show("auth",true);show("dashboard",false);show("features",false);show("normalAuth",false);show("resetPanel",false);show("newPasswordPanel",true);return}if(session?.user&&(event==="SIGNED_IN"||event==="INITIAL_SESSION"||event==="TOKEN_REFRESHED")){if(!user||user.id!==session.user.id)await openApp(session.user)}else if(event==="SIGNED_OUT")location.reload()});
-adminDb.auth.onAuthStateChange(async(event,session)=>{if(session?.user&&(event==="SIGNED_IN"||event==="INITIAL_SESSION"||event==="TOKEN_REFRESHED")&&(session.user.email||"").toLowerCase()===ADMIN_EMAIL){adminUser=session.user;isAdminSession=true;show("adminPanel",true);show("dashboard",false);show("auth",false);show("features",false);await loadAdminInbox()}});
+adminDb.auth.onAuthStateChange(async(event,session)=>{if(session?.user&&(event==="SIGNED_IN"||event==="INITIAL_SESSION"||event==="TOKEN_REFRESHED")&&(session.user.email||"").toLowerCase()===ADMIN_EMAIL){adminUser=session.user;isAdminSession=true;show("adminPanel",true);show("dashboard",false);show("auth",false);show("features",false);await loadAdminInbox();await loadAdminAccounts("registered")}});
 (async()=>{const {data:{session}}=await db.auth.getSession();if(session?.user)await openApp(session.user);else{show("auth",true);show("features",true)}})();
