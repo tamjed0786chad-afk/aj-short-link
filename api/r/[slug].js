@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 
 export default async function handler(req, res) {
   const { slug } = req.query;
@@ -28,15 +30,21 @@ export default async function handler(req, res) {
       return res.status(404).send("Link unavailable");
     }
 
+    const cookies = String(req.headers.cookie || "").split(";").map(v => v.trim());
+    const visitorCookie = cookies.find(v => v.startsWith("ajsl_vid="));
+    let visitorId = visitorCookie ? visitorCookie.slice("ajsl_vid=".length) : "";
+    if (!/^[0-9a-f-]{36}$/i.test(visitorId)) {
+      visitorId = randomUUID();
+      res.setHeader("Set-Cookie", `ajsl_vid=${visitorId}; Path=/r; Max-Age=31536000; HttpOnly; SameSite=Lax; Secure`);
+    }
+
     try {
-      await fetch(`${url}/rest/v1/rpc/increment_link_click`, {
+      const countResponse = await fetch(`${url}/rest/v1/rpc/record_link_click`, {
         method: "POST",
-        headers: {
-          ...headers,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ link_id: link.id })
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ p_link_id: link.id, p_visitor_id: visitorId })
       });
+      if (!countResponse.ok) console.error("Click count error:", await countResponse.text());
     } catch (error) {
       console.error("Click count error:", error.message);
     }
