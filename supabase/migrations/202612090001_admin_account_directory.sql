@@ -7,8 +7,8 @@ returns boolean
 language sql
 stable
 security definer
-set search_path = pg_catalog, public
-as $$
+set search_path = pg_catalog, public, auth
+as $
   select auth.uid() is not null
      and lower(coalesce(auth.jwt() ->> 'email', '')) = 'noyonhossainaaaaaa@gmail.com';
 $$;
