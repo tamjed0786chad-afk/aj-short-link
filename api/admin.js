@@ -1,7 +1,7 @@
 // Server-side protected admin API. Service-role key never reaches the browser.
 export default async function handler(req,res){
  const allowed="noyonhossainaaaaaa@gmail.com";
- const PLAN_LABELS={p7:"$2 · 400 links · 7 days",p15:"$3 · 500 links · 15 days",p30:"$5 · 1,300 links · 30 days"};
+ const PLAN_LABELS={p7:"$2 · 600 links · 7 days",p15:"$3 · 500 links · 15 days",p30:"$5 · 1,300 links · 30 days"};
  const url=process.env.SUPABASE_URL, service=process.env.SUPABASE_SERVICE_ROLE_KEY;
  const anon=process.env.SUPABASE_ANON_KEY||process.env.SUPABASE_PUBLISHABLE_KEY||"sb_publishable_yiKHobuQxnHNTST2FihgMQ_I3GpmiSq";
  if(!url||!service)return res.status(503).json({error:"Server configuration missing"});
