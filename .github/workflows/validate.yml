@@ -1,0 +1,21 @@
+name: Validate A J SHORT LINK
+on:
+  push:
+    branches:
+      - feature/three-panel-premium-redesign
+  pull_request:
+    branches:
+      - main
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check --input-type=module < app.js
+          node --check --input-type=module < api/admin.js
+          node --check --input-type=module < api/r/'[slug].js'
