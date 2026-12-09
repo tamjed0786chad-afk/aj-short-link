@@ -20,12 +20,10 @@ export default async function handler(req,res){
    return res.status(200).json({orders:rows});
   }
   if(action==="overview"){
-   const [profiles,orders,authRes,links]=await Promise.all([
-    rest("profiles?select=*"),rest("orders?select=id,user_id,plan,status,created_at"),fetch(url+"/auth/v1/admin/users?page=1&per_page=1000",{headers}),
-    rest("links?select=id,user_id")
+   const [profiles,orders,links]=await Promise.all([
+    rest("profiles?select=*"),rest("orders?select=id,user_id,plan,status,created_at"),rest("links?select=id,user_id")
    ]);
-   if(!authRes.ok)throw Error("Could not load registered users");
-   const au=await authRes.json(),authUsers=au.users||[];
+   const authUsers=[];for(let page=1;page<=20;page++){const authRes=await fetch(url+"/auth/v1/admin/users?page="+page+"&per_page=1000",{headers});if(!authRes.ok)throw Error("Could not load registered users");const au=await authRes.json();authUsers.push(...(au.users||[]));if(!au.users||au.users.length<1000)break;}
    const pmap=new Map(profiles.map(p=>[p.id,p]));
    const latestApproved=new Map();for(const o of orders.filter(x=>x.status==="approved").sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)))if(!latestApproved.has(o.user_id))latestApproved.set(o.user_id,o);
    const linkCounts=new Map();for(const l of links)linkCounts.set(l.user_id,(linkCounts.get(l.user_id)||0)+1);
