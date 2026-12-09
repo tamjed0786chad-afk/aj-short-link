@@ -1,4 +1,4 @@
--- A J SHORT LINK: update the 7-day package quota to 600 and tighten admin checks.
+-- A J SHORT LINK: update the 7-day package quota to 700 and tighten admin checks.
 -- Safe additive migration. Does not drop tables or modify existing customer subscriptions.
 create or replace function public.is_aj_admin()
 returns boolean
@@ -27,7 +27,7 @@ begin
   if not found or o.status <> 'pending' then
     raise exception 'Order not pending';
   end if;
-  if o.plan = 'p7' then d := 7; q := 600;
+  if o.plan = 'p7' then d := 7; q := 700;
   elsif o.plan = 'p15' then d := 15; q := 500;
   else d := 30; q := 1300;
   end if;
@@ -118,7 +118,8 @@ begin
         'package_name',
           case
             when account_status = 'FREE' then 'Free Trial · 20 links · 3 days'
-            when account_status = 'PAID' and subscription_links_total = 600 then '$2 · 600 links · 7 days'
+            when account_status = 'PAID' and subscription_links_total = 700 then '$2 · 700 links · 7 days'
+            when account_status = 'PAID' and subscription_links_total = 600 then '$2 · 600 links · 7 days (legacy)'
             when account_status = 'PAID' and subscription_links_total = 400 then '$2 · 400 links · 7 days (legacy)'
             when account_status = 'PAID' and subscription_links_total = 500 then '$3 · 500 links · 15 days'
             when account_status = 'PAID' and subscription_links_total = 1300 then '$5 · 1,300 links · 30 days'
