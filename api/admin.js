@@ -1,6 +1,7 @@
 // Server-side protected admin API. Service-role key never reaches the browser.
 export default async function handler(req,res){
  const allowed="noyonhossainaaaaaa@gmail.com";
+ const PLAN_LABELS={p7:"$2 · 400 links · 7 days",p15:"$3 · 500 links · 15 days",p30:"$5 · 1,300 links · 30 days"};
  const url=process.env.SUPABASE_URL, service=process.env.SUPABASE_SERVICE_ROLE_KEY;
  const anon=process.env.SUPABASE_ANON_KEY||process.env.SUPABASE_PUBLISHABLE_KEY||"sb_publishable_yiKHobuQxnHNTST2FihgMQ_I3GpmiSq";
  if(!url||!service)return res.status(503).json({error:"Server configuration missing"});
@@ -12,7 +13,7 @@ export default async function handler(req,res){
   const who=await auth.json();
   if((who.email||"").toLowerCase()!==allowed)return res.status(403).json({error:"Admin access denied"});
   const headers={apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"};
-  const rest=async(path,opts={})=>{const r=await fetch(url+"/rest/v1/"+path,{headers:{...headers,...(opts.headers||{})},...opts});const t=await r.text();if(!r.ok)throw Error(t||"Database request failed");return t?JSON.parse(t):null};
+  const rest=async(path,opts={})=>{const {headers:extraHeaders,...fetchOpts}=opts;const r=await fetch(url+"/rest/v1/"+path,{...fetchOpts,headers:{...headers,...(extraHeaders||{})}});const t=await r.text();if(!r.ok)throw Error(t||"Database request failed");return t?JSON.parse(t):null};
   const action=req.method==="GET"?(req.query?.action||"overview"):req.body?.action;
   if(action==="orders"){
    const rows=await rest("orders?select=id,user_id,email,plan,payment_method,transaction_id,proof_path,status,created_at&order=created_at.desc");
@@ -20,12 +21,13 @@ export default async function handler(req,res){
   }
   if(action==="overview"){
    const [profiles,orders,authRes,links]=await Promise.all([
-    rest("profiles?select=*"),rest("orders?select=id,status"),fetch(url+"/auth/v1/admin/users?page=1&per_page=1000",{headers}),
+    rest("profiles?select=*"),rest("orders?select=id,user_id,plan,status,created_at"),fetch(url+"/auth/v1/admin/users?page=1&per_page=1000",{headers}),
     rest("links?select=id,user_id")
    ]);
    if(!authRes.ok)throw Error("Could not load registered users");
    const au=await authRes.json(),authUsers=au.users||[];
    const pmap=new Map(profiles.map(p=>[p.id,p]));
+   const latestApproved=new Map();for(const o of orders.filter(x=>x.status==="approved").sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)))if(!latestApproved.has(o.user_id))latestApproved.set(o.user_id,o);
    const linkCounts=new Map();for(const l of links)linkCounts.set(l.user_id,(linkCounts.get(l.user_id)||0)+1);
    const now=Date.now(),users=authUsers.map((u)=>{
     const p=pmap.get(u.id)||{},paidEnd=p.subscription_expires_at?new Date(p.subscription_expires_at):null;
@@ -37,14 +39,14 @@ export default async function handler(req,res){
     const used=paid?Number(p.subscription_links_used||0):trial?Number(p.trial_links_used||0):0;
     const end=paid?paidEnd:trial?trialEnd:null,days=end?Math.max(0,Math.ceil((end.getTime()-now)/86400000)):0;
     const active=paid||trial;
-    return {id:u.id,email:u.email||"",created_at:u.created_at||null,status,active,type:paid?"PAID":trial?"FREE":"EXPIRED",package:paid?(p.subscription_plan||p.current_plan||"Paid subscription"):trial?"Free Trial":"—",days,used,remaining:Math.max(0,total-used),total,links_created:linkCounts.get(u.id)||0};
+    return {id:u.id,email:u.email||"",created_at:u.created_at||null,status,active,type:paid?"PAID":trial?"FREE":"EXPIRED",package:paid?(PLAN_LABELS[latestApproved.get(u.id)?.plan]||p.subscription_plan||p.current_plan||"Paid subscription"):trial?"Free Trial":"—",days,used,remaining:Math.max(0,total-used),total,links_created:linkCounts.get(u.id)||0};
    });
    const pending=orders.filter(o=>o.status==="pending").length,live=users.filter(u=>u.active);
    return res.status(200).json({users,live,pending,orderCount:orders.length});
   }
   if(action==="approve"||action==="reject"){
    const id=req.body?.id;if(!id)return res.status(400).json({error:"Order ID required"});
-   if(action==="approve")await rest("rpc/approve_subscription_order",{method:"POST",body:JSON.stringify({order_id:id})});
+   if(action==="approve"){const r=await fetch(url+"/rest/v1/rpc/approve_subscription_order",{method:"POST",headers:{apikey:anon,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({order_id:id})});if(!r.ok)throw Error(await r.text()||"Approval failed");}
    else await rest("orders?id=eq."+encodeURIComponent(id)+"&status=eq.pending",{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({status:"rejected"})});
    return res.status(200).json({success:true});
   }
