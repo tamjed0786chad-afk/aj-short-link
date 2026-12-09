@@ -20,25 +20,19 @@ export default async function handler(req,res){
    return res.status(200).json({orders:rows});
   }
   if(action==="overview"){
-   const [profiles,orders,links]=await Promise.all([
-    rest("profiles?select=*"),rest("orders?select=id,user_id,plan,status,created_at"),rest("links?select=id,user_id")
-   ]);
-   const authUsers=[];for(let page=1;page<=20;page++){const authRes=await fetch(url+"/auth/v1/admin/users?page="+page+"&per_page=1000",{headers});if(!authRes.ok)throw Error("Could not load registered users");const au=await authRes.json();authUsers.push(...(au.users||[]));if(!au.users||au.users.length<1000)break;}
-   const pmap=new Map(profiles.map(p=>[p.id,p]));
-   const latestApproved=new Map();for(const o of orders.filter(x=>x.status==="approved").sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)))if(!latestApproved.has(o.user_id))latestApproved.set(o.user_id,o);
-   const linkCounts=new Map();for(const l of links)linkCounts.set(l.user_id,(linkCounts.get(l.user_id)||0)+1);
-   const now=Date.now(),users=authUsers.map((u)=>{
-    const p=pmap.get(u.id)||{},paidEnd=p.subscription_expires_at?new Date(p.subscription_expires_at):null;
-    const paid=!!paidEnd&&paidEnd.getTime()>now;
-    const trialStart=p.trial_started_at?new Date(p.trial_started_at):null,trialEnd=trialStart?new Date(trialStart.getTime()+3*86400000):null;
-    const trial=!paid&&!!trialEnd&&trialEnd.getTime()>now;
-    const status=paid?"PAID":trial?"FREE":"EXPIRED";
-    const total=paid?Number(p.subscription_links_total||0):trial?Number(p.trial_links_total||20):0;
-    const used=paid?Number(p.subscription_links_used||0):trial?Number(p.trial_links_used||0):0;
-    const end=paid?paidEnd:trial?trialEnd:null,days=end?Math.max(0,Math.ceil((end.getTime()-now)/86400000)):0;
-    const active=paid||trial;
-    return {id:u.id,email:u.email||"",created_at:u.created_at||null,status,active,type:paid?"PAID":trial?"FREE":"EXPIRED",package:paid?(PLAN_LABELS[latestApproved.get(u.id)?.plan]||p.subscription_plan||p.current_plan||"Paid subscription"):trial?"Free Trial":"—",days,used,remaining:Math.max(0,total-used),total,links_created:linkCounts.get(u.id)||0};
-   });
+   // The database RPC reads auth.users/profiles under an explicit allowlist check.
+   // Use the customer's verified JWT here; never expose service-role data to the browser.
+   const directoryRes=await fetch(url+"/rest/v1/rpc/aj_admin_list_registered_users",{method:"POST",headers:{apikey:anon,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:"{}"});
+   if(!directoryRes.ok)throw Error(await directoryRes.text()||"Could not load registered users");
+   const directory=await directoryRes.json();
+   const orders=await rest("orders?select=id,user_id,plan,status,created_at");
+   const users=(Array.isArray(directory)?directory:[]).map(u=>({
+    id:u.id,email:u.email||"",created_at:u.registered_at||null,status:u.status,
+    active:u.status==="FREE"||u.status==="PAID",type:u.plan_type||u.status,
+    package:u.package_name||"—",days:Number(u.days_remaining||0),
+    used:Number(u.links_used||0),remaining:Number(u.links_remaining||0),
+    links_created:Number(u.links_created||0)
+   }));
    const pending=orders.filter(o=>o.status==="pending").length,live=users.filter(u=>u.active);
    return res.status(200).json({users,live,pending,orderCount:orders.length});
   }
