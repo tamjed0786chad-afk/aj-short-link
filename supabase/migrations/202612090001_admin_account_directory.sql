@@ -86,7 +86,8 @@ begin
     end,
     'days_remaining', days_remaining,
     'links_used', links_used,
-    'links_remaining', links_remaining
+    'links_remaining', links_remaining,
+    'links_created', (select count(*)::integer from public.links l where l.user_id = classified.id)
   ) order by created_at desc), '[]'::jsonb)
   into result
   from classified;
