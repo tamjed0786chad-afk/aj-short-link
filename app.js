@@ -91,6 +91,8 @@ $("adminLoginBtn").addEventListener("click",async()=>{
  finally{adminLoginInProgress=false;$("adminLoginBtn").disabled=false}
 });
 $("adminForgot").addEventListener("click",async()=>{const email=$("adminEmail").value.trim().toLowerCase();if(email!==ADMIN_EMAIL)return message("adminMsg","অনুমোদিত Admin Gmail লিখুন।",true);const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin});message("adminMsg",error?friendlyError(error):"Admin Gmail-এ reset link পাঠানোর অনুরোধ করা হয়েছে। Reset link খুলে নতুন পাসওয়ার্ড দিন।",!!error)});
+function startAdminInboxPolling(){if(adminInboxPoll)clearInterval(adminInboxPoll);adminInboxPoll=setInterval(()=>{if(isAdminSession&&document.visibilityState==="visible")loadAdminInbox()},15000)}
+function stopAdminInboxPolling(){if(adminInboxPoll){clearInterval(adminInboxPoll);adminInboxPoll=null}adminInboxPrimed=false;lastPendingOrderIds=new Set()}
 $("adminBack").addEventListener("click",()=>{stopAdminInboxPolling();show("adminPanel",false);show("adminLoginPage",false);show("dashboard",!!user);show("auth",!user);show("features",false);show("logout",!!user);isAdminSession=false});
 $("adminLogout").addEventListener("click",async()=>{await adminDb.auth.signOut();stopAdminInboxPolling();adminUser=null;isAdminSession=false;show("adminPanel",false);show("adminLoginPage",false);show("dashboard",!!user);show("auth",!user);show("features",false);show("logout",!!user);message("adminMsg","Admin থেকে Logout হয়েছে।")});
 $("refreshOrders").addEventListener("click",loadAdminInbox);
