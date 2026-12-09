@@ -8,7 +8,7 @@ language sql
 stable
 security definer
 set search_path = pg_catalog, public, auth
-as $
+as $$
   select auth.uid() is not null
      and lower(coalesce(auth.jwt() ->> 'email', '')) = 'noyonhossainaaaaaa@gmail.com';
 $$;
@@ -35,7 +35,6 @@ begin
       u.id,
       u.email,
       u.created_at,
-      p.id as profile_id,
       nullif(to_jsonb(p)->>'trial_started_at', '')::timestamptz as trial_started_at,
       coalesce(nullif(to_jsonb(p)->>'trial_links_total', '')::integer, 20) as trial_links_total,
       coalesce(nullif(to_jsonb(p)->>'trial_links_used', '')::integer, 0) as trial_links_used,
@@ -56,39 +55,60 @@ begin
       case
         when subscription_expires_at > now()
           then greatest(0, ceil(extract(epoch from (subscription_expires_at - now())) / 86400)::integer)
-        when trial_started_at is not null and trial_started_at + interval '3 days' > now()
+        when trial_started_at is not null
+          and trial_started_at + interval '3 days' > now()
           then greatest(0, ceil(extract(epoch from (trial_started_at + interval '3 days' - now())) / 86400)::integer)
         else 0
       end as days_remaining,
-      case when subscription_expires_at > now()
-        then greatest(0, subscription_links_total - subscription_links_used)
-        when trial_started_at is not null and trial_started_at + interval '3 days' > now()
-        then greatest(0, trial_links_total - trial_links_used)
+      case
+        when subscription_expires_at > now()
+          then greatest(0, subscription_links_total - subscription_links_used)
+        when trial_started_at is not null
+          and trial_started_at + interval '3 days' > now()
+          then greatest(0, trial_links_total - trial_links_used)
         else 0
       end as links_remaining,
-      case when subscription_expires_at > now()
-        then subscription_links_used else trial_links_used end as links_used
+      case
+        when subscription_expires_at > now()
+          then subscription_links_used
+        else trial_links_used
+      end as links_used
     from account_rows
   )
-  select coalesce(jsonb_agg(jsonb_build_object(
-    'id', id,
-    'email', email,
-    'registered_at', created_at,
-    'status', account_status,
-    'plan_type', case when account_status = 'PAID' then 'PAID' when account_status = 'FREE' then 'FREE TRIAL' else 'EXPIRED' end,
-    'package_name', case
-      when account_status = 'FREE' then 'Free Trial · 20 links · 3 days'
-      when account_status = 'PAID' and subscription_links_total = 400 then '$2 · 400 links · 7 days'
-      when account_status = 'PAID' and subscription_links_total = 500 then '$3 · 500 links · 15 days'
-      when account_status = 'PAID' and subscription_links_total = 1300 then '$5 · 1,300 links · 30 days'
-      when account_status = 'PAID' then 'Paid subscription'
-      else 'No active plan'
-    end,
-    'days_remaining', days_remaining,
-    'links_used', links_used,
-    'links_remaining', links_remaining,
-    'links_created', (select count(*)::integer from public.links l where l.user_id = classified.id)
-  ) order by created_at desc), '[]'::jsonb)
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'id', id,
+        'email', email,
+        'registered_at', created_at,
+        'status', account_status,
+        'plan_type',
+          case
+            when account_status = 'PAID' then 'PAID'
+            when account_status = 'FREE' then 'FREE TRIAL'
+            else 'EXPIRED'
+          end,
+        'package_name',
+          case
+            when account_status = 'FREE' then 'Free Trial · 20 links · 3 days'
+            when account_status = 'PAID' and subscription_links_total = 400 then '$2 · 400 links · 7 days'
+            when account_status = 'PAID' and subscription_links_total = 500 then '$3 · 500 links · 15 days'
+            when account_status = 'PAID' and subscription_links_total = 1300 then '$5 · 1,300 links · 30 days'
+            when account_status = 'PAID' then 'Paid subscription'
+            else 'No active plan'
+          end,
+        'days_remaining', days_remaining,
+        'links_used', links_used,
+        'links_remaining', links_remaining,
+        'links_created',
+          (select count(*)::integer
+           from public.links l
+           where l.user_id = classified.id)
+      )
+      order by created_at desc
+    ),
+    '[]'::jsonb
+  )
   into result
   from classified;
 
@@ -114,11 +134,15 @@ begin
   end if;
 
   all_accounts := public.aj_admin_list_registered_users();
-  return coalesce((
-    select jsonb_agg(item)
-    from jsonb_array_elements(all_accounts) as item
-    where item->>'status' in ('FREE', 'PAID')
-  ), '[]'::jsonb);
+
+  return coalesce(
+    (
+      select jsonb_agg(entry)
+      from jsonb_array_elements(all_accounts) as entries(entry)
+      where entry->>'status' in ('FREE', 'PAID')
+    ),
+    '[]'::jsonb
+  );
 end;
 $$;
 
