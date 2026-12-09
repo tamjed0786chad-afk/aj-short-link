@@ -1,195 +1,97 @@
-/* A J SHORT LINK — browser client. Publishable key is intended for browser use;
-   never place the Supabase service-role/secret key in this file. */
+/* A J SHORT LINK. Never put the Supabase service-role key in this file. */
 const SUPABASE_URL = "https://tjvgaksezrsklsgomrfc.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_yiKHobuQxnHNTST2FihgMQ_I3GpmiSq";
 const ADMIN_EMAIL = "noyonhossainaaaaaa@gmail.com";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+// Separate auth storage prevents Admin login from replacing the customer's session.
+const adminDb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+ auth: { storageKey: "aj-short-link-admin-auth", autoRefreshToken: true, persistSession: true, detectSessionInUrl: false }
+});
 const $ = id => document.getElementById(id);
 const PLAN_INFO = {
-  p7: { label: "$2 · 400 links · 7 days", days: 7, links: 400, usd: 2 },
-  p15: { label: "$3 · 500 links · 15 days", days: 15, links: 500, usd: 3 },
-  p30: { label: "$5 · 1,300 links · 30 days", days: 30, links: 1300, usd: 5 }
+ p7:{label:"$2 · 400 links · 7 days",days:7,links:400,usd:2},
+ p15:{label:"$3 · 500 links · 15 days",days:15,links:500,usd:3},
+ p30:{label:"$5 · 1,300 links · 30 days",days:30,links:1300,usd:5}
 };
-let user = null, authMode = "login", selectedPlan = null, isAdmin = false;
-
-function message(id, text, error = false) {
-  const el = $(id); if (!el) return;
-  el.textContent = text || ""; el.classList.toggle("error", !!error);
-}
-function escapeHtml(value) {
-  return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-}
-function validHttpUrl(value) {
-  try { const u = new URL(value); return u.protocol === "http:" || u.protocol === "https:"; }
-  catch { return false; }
-}
-function setAuthMode(mode) {
-  authMode = mode;
-  $("loginTab").classList.toggle("active", mode === "login");
-  $("regTab").classList.toggle("active", mode === "register");
-  $("authTitle").textContent = mode === "login" ? "Welcome back" : "Create your account";
-  $("authSub").textContent = mode === "login" ? "আপনার অ্যাকাউন্টে প্রবেশ করুন।" : "Gmail দিয়ে নতুন অ্যাকাউন্ট খুলুন।";
-  $("authGo").innerHTML = mode === "login" ? 'Log in <span>→</span>' : 'Create account <span>→</span>';
-  $("password").autocomplete = mode === "login" ? "current-password" : "new-password";
-  message("authMsg", "");
-}
-$("loginTab").addEventListener("click", () => setAuthMode("login"));
-$("regTab").addEventListener("click", () => setAuthMode("register"));
-$("authGo").addEventListener("click", async () => {
-  const email = $("email").value.trim().toLowerCase();
-  const password = $("password").value;
-  if (!/^[^\s@]+@gmail\.com$/i.test(email)) return message("authMsg", "শুধু Gmail address ব্যবহার করুন।", true);
-  if (password.length < 8) return message("authMsg", "পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।", true);
-  const btn = $("authGo"); btn.disabled = true; btn.textContent = "Please wait…";
-  try {
-    if (authMode === "register") {
-      const { error } = await db.auth.signUp({ email, password, options: { emailRedirectTo: location.origin } });
-      if (error) throw error;
-      message("authMsg", "রেজিস্ট্রেশন হয়েছে। Gmail inbox খুলে verification link-এ ক্লিক করুন, তারপর Log in করুন।");
-    } else {
-      const { error } = await db.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      message("authMsg", "লগইন সফল। ড্যাশবোর্ড খুলছে…");
-    }
-  } catch (e) { message("authMsg", friendlyError(e), true); }
-  finally { btn.disabled = false; btn.innerHTML = authMode === "login" ? 'Log in <span>→</span>' : 'Create account <span>→</span>'; }
+let user=null,adminUser=null,authMode="login",selectedPlan=null,isAdminSession=false,adminLoginInProgress=false;
+const show=(id,yes)=>{if($(id))$(id).hidden=!yes};
+function message(id,text,error=false){const el=$(id);if(!el)return;el.textContent=text||"";el.classList.toggle("error",!!error)}
+function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function validHttpUrl(v){try{const u=new URL(v);return u.protocol==="http:"||u.protocol==="https:"}catch{return false}}
+function validPassword(p){return p.length>=8&&p.length<=12}
+function friendlyError(e){const m=e?.message||"কাজটি সম্পন্ন হয়নি। আবার চেষ্টা করুন।";if(/invalid login credentials/i.test(m))return"Gmail বা পাসওয়ার্ড সঠিক নয়।";if(/email not confirmed/i.test(m))return"Gmail verification সম্পন্ন হয়নি। Verification email আবার পাঠান।";if(/already registered|user already registered/i.test(m))return"এই Gmail দিয়ে আগে অ্যাকাউন্ট খোলা হয়েছে। Log in করুন অথবা verification email আবার পাঠান।";if(/password should be/i.test(m))return"পাসওয়ার্ডের নিয়ম পূরণ হয়নি।";return m}
+function setAuthMode(mode){authMode=mode;show("normalAuth",true);show("resetPanel",false);show("newPasswordPanel",false);$("loginTab").classList.toggle("active",mode==="login");$("regTab").classList.toggle("active",mode==="register");$("authTitle").textContent=mode==="login"?"Welcome back":"Create your account";$("authSub").textContent=mode==="login"?"আপনার অ্যাকাউন্টে প্রবেশ করুন।":"Gmail দিয়ে নতুন অ্যাকাউন্ট খুলুন।";$("authGo").textContent=mode==="login"?"Log in →":"Create account →";$("password").autocomplete=mode==="login"?"current-password":"new-password";show("forgotLink",mode==="login");show("resend",false);message("authMsg","")}
+$("loginTab").addEventListener("click",()=>setAuthMode("login"));
+$("regTab").addEventListener("click",()=>setAuthMode("register"));
+document.querySelectorAll("[data-eye]").forEach(b=>b.addEventListener("click",()=>{const input=$(b.dataset.eye);input.type=input.type==="password"?"text":"password";b.textContent=input.type==="password"?"◉":"◎"}));
+$("authGo").addEventListener("click",async()=>{
+ const email=$("email").value.trim().toLowerCase(),password=$("password").value;
+ if(!/^[^\s@]+@gmail\.com$/i.test(email))return message("authMsg","শুধু Gmail address ব্যবহার করুন।",true);
+ if(!validPassword(password))return message("authMsg","পাসওয়ার্ড ৮ থেকে ১২ অক্ষরের হতে হবে।",true);
+ const btn=$("authGo");btn.disabled=true;btn.textContent="Please wait…";
+ try{
+  if(authMode==="register"){
+   const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:location.origin}});
+   if(error)throw error;
+   if(data?.user&&!data.session){message("authMsg","রেজিস্ট্রেশন অনুরোধ হয়েছে। Gmail inbox/spam-এ verification link দেখুন। না এলে নিচের Resend চাপুন।");show("resend",true)}
+   else message("authMsg","রেজিস্ট্রেশন সফল। এখন লগইন করুন।");
+  }else{
+   const {error}=await db.auth.signInWithPassword({email,password});if(error)throw error;
+   message("authMsg","লগইন সফল। ড্যাশবোর্ড খুলছে…");
+  }
+ }catch(e){message("authMsg",friendlyError(e),true);if(/already registered|user already registered|email not confirmed/i.test(e.message||""))show("resend",true)}
+ finally{btn.disabled=false;btn.textContent=authMode==="login"?"Log in →":"Create account →"}
 });
-function friendlyError(e) {
-  const m = e?.message || "কাজটি সম্পন্ন হয়নি। আবার চেষ্টা করুন।";
-  if (/invalid login credentials/i.test(m)) return "Gmail বা পাসওয়ার্ড সঠিক নয়।";
-  if (/email not confirmed/i.test(m)) return "আগে Gmail verification সম্পন্ন করুন।";
-  if (/already registered|user already registered/i.test(m)) return "এই Gmail দিয়ে আগে অ্যাকাউন্ট খোলা হয়েছে। Log in করুন।";
-  return m;
+$("resend").addEventListener("click",async()=>{const email=$("email").value.trim().toLowerCase();if(!/^[^\s@]+@gmail\.com$/i.test(email))return message("authMsg","আগে সঠিক Gmail লিখুন।",true);const {error}=await db.auth.resend({type:"signup",email,options:{emailRedirectTo:location.origin}});message("authMsg",error?friendlyError(error):"Verification email পাঠানোর অনুরোধ করা হয়েছে। Inbox ও Spam দেখুন।",!!error)});
+$("forgotLink").addEventListener("click",()=>{show("normalAuth",false);show("resetPanel",true);message("authMsg","")});
+$("backLogin").addEventListener("click",()=>setAuthMode("login"));
+$("sendReset").addEventListener("click",async()=>{const email=$("email").value.trim().toLowerCase();if(!/^[^\s@]+@gmail\.com$/i.test(email))return message("authMsg","আগে আপনার Gmail লিখুন।",true);const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin});message("authMsg",error?friendlyError(error):"Password reset link পাঠানো হয়েছে। Gmail inbox ও Spam দেখুন।",!!error)});
+$("savePassword").addEventListener("click",async()=>{const p=$("newPassword").value;if(!validPassword(p))return message("authMsg","নতুন পাসওয়ার্ড ৮ থেকে ১২ অক্ষরের হতে হবে।",true);const {error}=await db.auth.updateUser({password:p});message("authMsg",error?friendlyError(error):"পাসওয়ার্ড পরিবর্তন হয়েছে।",!!error);if(!error){show("newPasswordPanel",false);show("normalAuth",true)}});
+$("googleBtn").addEventListener("click",async()=>{const {error}=await db.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin,queryParams:{access_type:"offline",prompt:"select_account"}}});if(error)message("authMsg",friendlyError(error),true)});
+async function openApp(currentUser){user=currentUser;isAdminSession=false;show("auth",false);show("dashboard",true);show("adminPanel",false);show("logout",true);show("features",false);await refreshDashboard()}
+async function refreshDashboard(){
+ if(!user)return;
+ const {data:profile,error:pErr}=await db.from("profiles").select("*").eq("id",user.id).single();
+ if(pErr||!profile){message("linkMsg","প্রোফাইল লোড হয়নি। পেজ Refresh করুন। "+(pErr?.message||""),true);return}
+ const {data:links,error:lErr}=await db.from("links").select("id,slug,destination_url,clicks,is_active,created_at").eq("user_id",user.id).order("created_at",{ascending:false});
+ if(lErr){message("linkMsg",friendlyError(lErr),true);return}
+ const now=Date.now(),paidEnd=profile.subscription_expires_at?new Date(profile.subscription_expires_at):null,paid=paidEnd&&paidEnd.getTime()>now;
+ const trialEnd=new Date(new Date(profile.trial_started_at).getTime()+3*86400000),trial=!paid&&trialEnd.getTime()>now;
+ const remaining=paid?profile.subscription_links_total-profile.subscription_links_used:trial?profile.trial_links_total-profile.trial_links_used:0,end=paid?paidEnd:trial?trialEnd:null;
+ $("left").textContent=Math.max(0,remaining);$("days").textContent=end?Math.max(0,Math.ceil((end.getTime()-now)/86400000)):0;
+ $("total").textContent=links.length;$("clicks").textContent=links.reduce((s,x)=>s+Number(x.clicks||0),0);
+ $("rows").innerHTML=links.length?links.map(x=>{const shortUrl=`${location.origin}/r/${encodeURIComponent(x.slug)}`;return `<tr><td><a href="${escapeHtml(shortUrl)}" target="_blank" rel="noopener">${escapeHtml(shortUrl)}</a><br><small>${escapeHtml(x.destination_url)}</small></td><td>${Number(x.clicks||0)}</td><td>${x.is_active?"<span class='status-on'>Active</span>":"<span class='status-off'>Stopped</span>"}</td><td><div class="actions"><button data-action="copy" data-slug="${escapeHtml(x.slug)}">Copy</button><button data-action="edit" data-id="${escapeHtml(x.id)}" data-url="${encodeURIComponent(x.destination_url)}">Edit</button><button data-action="toggle" data-id="${escapeHtml(x.id)}" data-active="${!x.is_active}">${x.is_active?"Stop":"Start"}</button><button data-action="delete" data-id="${escapeHtml(x.id)}">Delete</button></div></td></tr>`}).join(""):'<tr><td colspan="4" class="empty">এখনো কোনো লিংক তৈরি করেননি।</td></tr>';
 }
-async function openApp(currentUser) {
-  user = currentUser;
-  isAdmin = (user.email || "").toLowerCase() === ADMIN_EMAIL;
-  $("auth").hidden = true; $("dashboard").hidden = false; $("logout").hidden = false;
-  $("features").hidden = true; $("adminArea").hidden = !isAdmin;
-  await refreshDashboard();
-}
-async function refreshDashboard() {
-  if (!user) return;
-  const { data: profile, error: pErr } = await db.from("profiles").select("*").eq("id", user.id).single();
-  if (pErr || !profile) { message("linkMsg", "প্রোফাইল লোড হয়নি। পেজ Refresh করুন। " + (pErr?.message || ""), true); return; }
-  const { data: links, error: lErr } = await db.from("links").select("id,slug,destination_url,clicks,is_active,created_at").eq("user_id", user.id).order("created_at", { ascending: false });
-  if (lErr) { message("linkMsg", lErr.message, true); return; }
-  const now = Date.now();
-  const paidEnd = profile.subscription_expires_at ? new Date(profile.subscription_expires_at) : null;
-  const paid = paidEnd && paidEnd.getTime() > now;
-  const trialEnd = new Date(new Date(profile.trial_started_at).getTime() + 3 * 86400000);
-  const trial = !paid && trialEnd.getTime() > now;
-  const remaining = paid ? profile.subscription_links_total - profile.subscription_links_used : trial ? profile.trial_links_total - profile.trial_links_used : 0;
-  const end = paid ? paidEnd : trial ? trialEnd : null;
-  $("left").textContent = Math.max(0, remaining);
-  $("days").textContent = end ? Math.max(0, Math.ceil((end.getTime() - now) / 86400000)) : 0;
-  $("total").textContent = links.length;
-  $("clicks").textContent = links.reduce((sum, x) => sum + Number(x.clicks || 0), 0);
-  $("rows").innerHTML = links.length ? links.map(x => {
-    const shortUrl = `${location.origin}/r/${encodeURIComponent(x.slug)}`;
-    return `<tr><td><a href="${escapeHtml(shortUrl)}" target="_blank" rel="noopener">${escapeHtml(shortUrl)}</a><br><small>${escapeHtml(x.destination_url)}</small></td><td>${Number(x.clicks || 0)}</td><td>${x.is_active ? "<span class='status-on'>Active</span>" : "<span class='status-off'>Stopped</span>"}</td><td><div class="actions"><button type="button" data-action="copy" data-slug="${escapeHtml(x.slug)}">Copy</button><button type="button" data-action="edit" data-id="${escapeHtml(x.id)}" data-url="${encodeURIComponent(x.destination_url)}">Edit</button><button type="button" data-action="toggle" data-id="${escapeHtml(x.id)}" data-active="${!x.is_active}">${x.is_active ? "Stop" : "Start"}</button><button type="button" data-action="delete" data-id="${escapeHtml(x.id)}">Delete</button></div></td></tr>`;
-  }).join("") : '<tr><td colspan="4" class="empty">এখনো কোনো লিংক তৈরি করেননি।</td></tr>';
-}
-$("rows").addEventListener("click", async event => {
-  const b = event.target.closest("button[data-action]"); if (!b) return;
-  const action = b.dataset.action; b.disabled = true;
-  try {
-    if (action === "copy") {
-      const url = `${location.origin}/r/${encodeURIComponent(b.dataset.slug)}`;
-      await navigator.clipboard.writeText(url); b.textContent = "Copied!";
-    } else if (action === "edit") {
-      const current = decodeURIComponent(b.dataset.url || "");
-      const next = prompt("নতুন Destination URL লিখুন:", current);
-      if (next === null) return;
-      if (!validHttpUrl(next.trim())) throw new Error("সঠিক http:// অথবা https:// URL দিন।");
-      const { error } = await db.from("links").update({ destination_url: next.trim() }).eq("id", b.dataset.id);
-      if (error) throw error; await refreshDashboard();
-    } else if (action === "toggle") {
-      const { error } = await db.from("links").update({ is_active: b.dataset.active === "true" }).eq("id", b.dataset.id);
-      if (error) throw error; await refreshDashboard();
-    } else if (action === "delete") {
-      if (!confirm("এই short link স্থায়ীভাবে delete করবেন?")) return;
-      const { error } = await db.from("links").delete().eq("id", b.dataset.id);
-      if (error) throw error; await refreshDashboard();
-    }
-  } catch (e) { alert(friendlyError(e)); }
-  finally { b.disabled = false; }
+$("rows").addEventListener("click",async e=>{const b=e.target.closest("button[data-action]");if(!b)return;const a=b.dataset.action;b.disabled=true;try{
+ if(a==="copy"){await navigator.clipboard.writeText(`${location.origin}/r/${encodeURIComponent(b.dataset.slug)}`);b.textContent="Copied!"}
+ else if(a==="edit"){const old=decodeURIComponent(b.dataset.url||""),next=prompt("নতুন Destination URL লিখুন:",old);if(next===null)return;if(!validHttpUrl(next.trim()))throw Error("সঠিক http:// অথবা https:// URL দিন।");const {error}=await db.from("links").update({destination_url:next.trim()}).eq("id",b.dataset.id);if(error)throw error;await refreshDashboard()}
+ else if(a==="toggle"){const {error}=await db.from("links").update({is_active:b.dataset.active==="true"}).eq("id",b.dataset.id);if(error)throw error;await refreshDashboard()}
+ else if(a==="delete"){if(!confirm("এই short link স্থায়ীভাবে delete করবেন?"))return;const {error}=await db.from("links").delete().eq("id",b.dataset.id);if(error)throw error;await refreshDashboard()}
+ }catch(e){alert(friendlyError(e))}finally{b.disabled=false}});
+$("make").addEventListener("click",async()=>{const dest=$("longUrl").value.trim();if(!validHttpUrl(dest))return message("linkMsg","সঠিক http:// অথবা https:// URL দিন।",true);const b=$("make");b.disabled=true;b.textContent="Creating…";try{const slug=crypto.randomUUID().replaceAll("-","").slice(0,10);const {error}=await db.rpc("create_short_link",{p_slug:slug,p_destination_url:dest});if(error)throw error;$("longUrl").value="";message("linkMsg",`সফল! আপনার short link: ${location.origin}/r/${slug}`);await refreshDashboard()}catch(e){message("linkMsg",friendlyError(e),true)}finally{b.disabled=false;b.textContent="Shorten URL →"}});
+document.querySelectorAll("[data-plan]").forEach(b=>b.addEventListener("click",()=>{selectedPlan=b.dataset.plan;$("selected").textContent=`Selected: ${PLAN_INFO[selectedPlan].label}`;document.querySelectorAll("[data-plan]").forEach(x=>x.classList.toggle("btn-primary",x.dataset.plan===selectedPlan))}));
+$("method").addEventListener("change",()=>{const bk=$("method").value==="bkash";$("txn").disabled=!bk;$("txn").placeholder=bk?"bKash Transaction ID (required)":"Binance Pay-তে Transaction ID প্রয়োজন নেই"});
+$("submitOrder").addEventListener("click",async()=>{const file=$("proof").files[0],method=$("method").value,txn=$("txn").value.trim();if(!selectedPlan)return message("orderMsg","আগে একটি প্যাকেজ নির্বাচন করুন।",true);if(!file)return message("orderMsg","পেমেন্টের screenshot আপলোড করুন।",true);if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>5*1024*1024)return message("orderMsg","শুধু PNG/JPG/WEBP ছবি দিন (সর্বোচ্চ 5MB)।",true);if(method==="bkash"&&!txn)return message("orderMsg","bKash Transaction ID দিন।",true);const b=$("submitOrder");b.disabled=true;b.textContent="Uploading…";try{const name=file.name.replace(/[^a-z0-9._-]/gi,"_").slice(-90),path=`${user.id}/${crypto.randomUUID()}-${name}`;const {error:upErr}=await db.storage.from("payment-proofs").upload(path,file,{contentType:file.type,upsert:false});if(upErr)throw upErr;const {error}=await db.from("orders").insert({user_id:user.id,email:user.email,plan:selectedPlan,payment_method:method,transaction_id:method==="bkash"?txn:null,proof_path:path});if(error){await db.storage.from("payment-proofs").remove([path]);throw error}$("proof").value="";$("txn").value="";message("orderMsg","আপনার অর্ডার Admin-এর কাছে জমা হয়েছে। যাচাই শেষে সাবস্ক্রিপশন চালু হবে।")}catch(e){message("orderMsg",friendlyError(e),true)}finally{b.disabled=false;b.textContent="Submit payment for review"}});
+$("settingsBtn").addEventListener("click",()=>{show("settings",$("settings").hidden);if(!$("settings").hidden)$("settings").scrollIntoView({behavior:"smooth",block:"start"})});
+$("adminLoginOpen").addEventListener("click",()=>show("adminLoginPanel",$("adminLoginPanel").hidden));
+$("customerReset").addEventListener("click",async()=>{const {error}=await db.auth.resetPasswordForEmail(user.email,{redirectTo:location.origin});alert(error?friendlyError(error):"আপনার Gmail-এ password reset link পাঠানো হয়েছে।")});
+$("adminLoginBtn").addEventListener("click",async()=>{
+ const email=$("adminEmail").value.trim().toLowerCase(),password=$("adminPassword").value;
+ if(email!==ADMIN_EMAIL)return message("adminMsg","এই Gmail Admin হিসেবে অনুমোদিত নয়।",true);
+ if(!validPassword(password))return message("adminMsg","Admin password ৮–১২ অক্ষরের হতে হবে।",true);
+ if(adminLoginInProgress)return;adminLoginInProgress=true;$("adminLoginBtn").disabled=true;
+ try{const {error}=await adminDb.auth.signInWithPassword({email,password});if(error)throw error;const {data:{user:verified}}=await adminDb.auth.getUser();if((verified?.email||"").toLowerCase()!==ADMIN_EMAIL)throw Error("Admin verification failed");adminUser=verified;isAdminSession=true;show("dashboard",false);show("adminPanel",true);show("settings",false);await loadAdminInbox()}
+ catch(e){message("adminMsg",friendlyError(e),true)}
+ finally{adminLoginInProgress=false;$("adminLoginBtn").disabled=false}
 });
-$("make").addEventListener("click", async () => {
-  const destination = $("longUrl").value.trim();
-  if (!validHttpUrl(destination)) return message("linkMsg", "সঠিক http:// অথবা https:// URL দিন।", true);
-  const btn = $("make"); btn.disabled = true; btn.textContent = "Creating…";
-  try {
-    const slug = crypto.randomUUID().replaceAll("-", "").slice(0, 10);
-    const { error } = await db.rpc("create_short_link", { p_slug: slug, p_destination_url: destination });
-    if (error) throw error;
-    $("longUrl").value = ""; message("linkMsg", `সফল! আপনার short link: ${location.origin}/r/${slug}`); await refreshDashboard();
-  } catch (e) { message("linkMsg", friendlyError(e), true); }
-  finally { btn.disabled = false; btn.innerHTML = 'Shorten URL <span>→</span>'; }
-});
-
-document.querySelectorAll("[data-plan]").forEach(button => button.addEventListener("click", () => {
-  selectedPlan = button.dataset.plan; $("selected").textContent = `Selected: ${PLAN_INFO[selectedPlan].label}`;
-  document.querySelectorAll("[data-plan]").forEach(x => x.classList.toggle("btn-primary", x.dataset.plan === selectedPlan));
-}));
-$("method").addEventListener("change", () => {
-  const bkash = $("method").value === "bkash";
-  $("txn").disabled = !bkash; $("txn").placeholder = bkash ? "bKash Transaction ID (required)" : "Binance Pay-তে Transaction ID প্রয়োজন নেই";
-});
-$("submitOrder").addEventListener("click", async () => {
-  const file = $("proof").files[0], method = $("method").value, txn = $("txn").value.trim();
-  if (!selectedPlan || !PLAN_INFO[selectedPlan]) return message("orderMsg", "আগে একটি প্যাকেজ নির্বাচন করুন।", true);
-  if (!file) return message("orderMsg", "পেমেন্টের screenshot আপলোড করুন।", true);
-  if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 5 * 1024 * 1024) return message("orderMsg", "শুধু PNG/JPG/WEBP ছবি দিন (সর্বোচ্চ 5MB)।", true);
-  if (method === "bkash" && !txn) return message("orderMsg", "bKash Transaction ID দিন।", true);
-  const btn = $("submitOrder"); btn.disabled = true; btn.textContent = "Uploading…";
-  try {
-    const safeName = file.name.replace(/[^a-z0-9._-]/gi, "_").slice(-90);
-    const path = `${user.id}/${crypto.randomUUID()}-${safeName}`;
-    const { error: uploadError } = await db.storage.from("payment-proofs").upload(path, file, { contentType: file.type, upsert: false });
-    if (uploadError) throw uploadError;
-    const { error } = await db.from("orders").insert({ user_id: user.id, email: user.email, plan: selectedPlan, payment_method: method, transaction_id: method === "bkash" ? txn : null, proof_path: path });
-    if (error) { await db.storage.from("payment-proofs").remove([path]); throw error; }
-    $("proof").value = ""; $("txn").value = "";
-    message("orderMsg", "আপনার অর্ডার Admin-এর কাছে জমা হয়েছে। পেমেন্ট যাচাই শেষে সাবস্ক্রিপশন চালু হবে।");
-  } catch (e) { message("orderMsg", friendlyError(e), true); }
-  finally { btn.disabled = false; btn.textContent = "Submit payment for review"; }
-});
-$("settingsBtn").addEventListener("click", () => { $("settings").hidden = !$("settings").hidden; if (!$("settings").hidden) $("settings").scrollIntoView({ behavior: "smooth", block: "start" }); });
-$("admin").addEventListener("click", loadAdminInbox);
-async function loadAdminInbox() {
-  if (!isAdmin) return alert("Admin access denied");
-  const { data, error } = await db.from("orders").select("id,user_id,email,plan,payment_method,transaction_id,proof_path,status,created_at").order("created_at", { ascending: false });
-  if (error) return alert(friendlyError(error));
-  $("inbox").innerHTML = data.length ? data.map(o => `<article class="order-card"><b>${escapeHtml(o.email)}</b><p>${escapeHtml(PLAN_INFO[o.plan]?.label || o.plan)} · ${o.payment_method === "binance" ? "USD payment" : "bKash payment (BDT amount to confirm)"} · <b>${escapeHtml(o.status)}</b></p><p>Transaction ID: ${escapeHtml(o.transaction_id || "Not required")}</p><p>Submitted: ${escapeHtml(new Date(o.created_at).toLocaleString())}</p><div class="order-actions"><button class="btn btn-outline" data-admin-action="proof" data-path="${escapeHtml(o.proof_path)}">View proof</button>${o.status === "pending" ? `<button class="btn btn-primary" data-admin-action="approve" data-id="${escapeHtml(o.id)}">Approve</button><button class="btn btn-outline" data-admin-action="reject" data-id="${escapeHtml(o.id)}">Reject</button>` : ""}</div></article>`).join("") : '<p class="muted">এখনো কোনো অর্ডার জমা হয়নি।</p>';
-}
-$("inbox").addEventListener("click", async event => {
-  const b = event.target.closest("button[data-admin-action]"); if (!b) return;
-  b.disabled = true;
-  try {
-    if (b.dataset.adminAction === "proof") {
-      const proofWindow = window.open("about:blank", "_blank");
-      const { data, error } = await db.storage.from("payment-proofs").createSignedUrl(b.dataset.path, 300);
-      if (error) { proofWindow?.close(); throw error; }
-      if (proofWindow) proofWindow.location.href = data.signedUrl; else alert("Browser popup blocked. আবার View proof চাপুন এবং popup allow করুন।");
-    } else if (b.dataset.adminAction === "approve") {
-      if (!confirm("পেমেন্ট যাচাই করেছেন? Approve করলে সাবস্ক্রিপশন চালু হবে।")) return;
-      const { error } = await db.rpc("approve_subscription_order", { order_id: b.dataset.id }); if (error) throw error; await loadAdminInbox();
-    } else if (b.dataset.adminAction === "reject") {
-      if (!confirm("এই অর্ডার Reject করবেন?")) return;
-      const { error } = await db.from("orders").update({ status: "rejected" }).eq("id", b.dataset.id); if (error) throw error; await loadAdminInbox();
-    }
-  } catch (e) { alert(friendlyError(e)); }
-  finally { b.disabled = false; }
-});
-$("logout").addEventListener("click", async () => { await db.auth.signOut(); location.reload(); });
-$("theme").addEventListener("click", () => { document.body.classList.toggle("dark"); $("theme").textContent = document.body.classList.contains("dark") ? "☀" : "☾"; });
-
-db.auth.onAuthStateChange(async (event, session) => {
-  if (session?.user) { if (event === "SIGNED_IN" || event === "INITIAL_SESSION" || event === "TOKEN_REFRESHED") await openApp(session.user); }
-  else if (event === "SIGNED_OUT") location.reload();
-});
-(async () => {
-  const { data: { session } } = await db.auth.getSession();
-  if (session?.user) await openApp(session.user);
-})();
+$("adminForgot").addEventListener("click",async()=>{const email=$("adminEmail").value.trim().toLowerCase();if(email!==ADMIN_EMAIL)return message("adminMsg","অনুমোদিত Admin Gmail লিখুন।",true);const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin});message("adminMsg",error?friendlyError(error):"Admin Gmail-এ reset link পাঠানোর অনুরোধ করা হয়েছে। Reset link খুলে নতুন পাসওয়ার্ড দিন।",!!error)});
+$("adminBack").addEventListener("click",()=>{show("adminPanel",false);show("dashboard",!!user);show("auth",!user);show("features",!user);isAdminSession=false});
+$("adminLogout").addEventListener("click",async()=>{await adminDb.auth.signOut();adminUser=null;isAdminSession=false;show("adminPanel",false);show("dashboard",!!user);show("auth",!user);show("features",!user);message("adminMsg","Admin থেকে Logout হয়েছে।")});
+$("refreshOrders").addEventListener("click",loadAdminInbox);
+async function loadAdminInbox(){if(!isAdminSession||(adminUser?.email||"").toLowerCase()!==ADMIN_EMAIL)return alert("Admin access denied");const {data,error}=await adminDb.from("orders").select("id,user_id,email,plan,payment_method,transaction_id,proof_path,status,created_at").order("created_at",{ascending:false});if(error)return alert(friendlyError(error));$("inbox").innerHTML=data.length?data.map(o=>`<article class="order-card"><b>${escapeHtml(o.email)}</b><p>${escapeHtml(PLAN_INFO[o.plan]?.label||o.plan)} · ${o.payment_method==="binance"?"USD payment":"bKash payment"} · <b>${escapeHtml(o.status)}</b></p><p>Transaction ID: ${escapeHtml(o.transaction_id||"Not required")}</p><p>Submitted: ${escapeHtml(new Date(o.created_at).toLocaleString())}</p><div class="order-actions"><button data-admin-action="proof" data-path="${escapeHtml(o.proof_path)}">View proof</button>${o.status==="pending"?`<button class="btn btn-primary" data-admin-action="approve" data-id="${escapeHtml(o.id)}">Approve</button><button data-admin-action="reject" data-id="${escapeHtml(o.id)}">Reject</button>`:""}</div></article>`).join(""):'<p class="muted">এখনো কোনো অর্ডার জমা হয়নি।</p>'}
+$("inbox").addEventListener("click",async e=>{const b=e.target.closest("button[data-admin-action]");if(!b)return;b.disabled=true;try{if(b.dataset.adminAction==="proof"){const w=window.open("about:blank","_blank");const {data,error}=await adminDb.storage.from("payment-proofs").createSignedUrl(b.dataset.path,300);if(error){w?.close();throw error}if(w)w.location.href=data.signedUrl;else alert("Popup allow করে আবার চাপুন।")}else if(b.dataset.adminAction==="approve"){if(!confirm("পেমেন্ট যাচাই করেছেন? Approve করলে সাবস্ক্রিপশন চালু হবে।"))return;const {error}=await adminDb.rpc("approve_subscription_order",{order_id:b.dataset.id});if(error)throw error;await loadAdminInbox()}else if(b.dataset.adminAction==="reject"){if(!confirm("এই অর্ডার Reject করবেন?"))return;const {error}=await adminDb.from("orders").update({status:"rejected"}).eq("id",b.dataset.id);if(error)throw error;await loadAdminInbox()}}catch(e){alert(friendlyError(e))}finally{b.disabled=false}});
+$("logout").addEventListener("click",async()=>{await db.auth.signOut();location.reload()});
+$("theme").addEventListener("click",()=>{document.body.classList.toggle("dark");$("theme").textContent=document.body.classList.contains("dark")?"☀":"☾"});
+db.auth.onAuthStateChange(async(event,session)=>{if(event==="PASSWORD_RECOVERY"){show("auth",true);show("dashboard",false);show("features",false);show("normalAuth",false);show("resetPanel",false);show("newPasswordPanel",true);return}if(session?.user&&(event==="SIGNED_IN"||event==="INITIAL_SESSION"||event==="TOKEN_REFRESHED")){if(!user||user.id!==session.user.id)await openApp(session.user)}else if(event==="SIGNED_OUT")location.reload()});
+adminDb.auth.onAuthStateChange(async(event,session)=>{if(session?.user&&(event==="SIGNED_IN"||event==="INITIAL_SESSION"||event==="TOKEN_REFRESHED")&&(session.user.email||"").toLowerCase()===ADMIN_EMAIL){adminUser=session.user;isAdminSession=true;show("adminPanel",true);show("dashboard",false);show("auth",false);show("features",false);await loadAdminInbox()}});
+(async()=>{const {data:{session}}=await db.auth.getSession();if(session?.user)await openApp(session.user);else{show("auth",true);show("features",true)}})();
