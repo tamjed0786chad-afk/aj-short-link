@@ -1,5 +1,7 @@
 -- A J SHORT LINK: correct the 7-day $2 package to 600 links.
 -- Apply once in Supabase SQL Editor after reviewing. Existing customer data is preserved.
+-- Ensure the server-side Admin API can read orders and mark rejected orders.
+GRANT SELECT, UPDATE ON TABLE public.orders TO service_role;
 -- Safe additive migration. Does not drop tables or modify existing customer subscriptions.
 create or replace function public.is_aj_admin()
 returns boolean
