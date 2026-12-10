@@ -35,7 +35,7 @@ export default async function handler(req, res) {
     let visitorId = visitorCookie ? visitorCookie.slice("ajsl_vid=".length) : "";
     if (!/^[0-9a-f-]{36}$/i.test(visitorId)) {
       visitorId = randomUUID();
-      res.setHeader("Set-Cookie", `ajsl_vid=${visitorId}; Path=/r; Max-Age=31536000; HttpOnly; SameSite=Lax; Secure`);
+      res.setHeader("Set-Cookie", `ajsl_vid=${visitorId}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax; Secure`);
     }
 
     try {
