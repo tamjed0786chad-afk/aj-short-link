@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/:slug([a-zA-Z0-9]{7})",
+      "destination": "/api/r/:slug"
+    },
+    {
       "source": "/r/:slug",
       "destination": "/api/r/:slug"
     }
