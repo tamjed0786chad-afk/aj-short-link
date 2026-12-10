@@ -37,6 +37,17 @@ create table public.orders (
   created_at timestamptz not null default now()
 );
 
+create table public.subscription_plans (
+  code text primary key check (code in ('p7','p15','p30')),
+  price_usd numeric(10,2) not null check (price_usd > 0),
+  duration_days integer not null check (duration_days > 0),
+  link_quota integer not null check (link_quota > 0),
+  is_active boolean not null default true,
+  updated_at timestamptz not null default now()
+);
+insert into public.subscription_plans(code,price_usd,duration_days,link_quota)
+values ('p7',2,7,400),('p15',3,15,500),('p30',5,30,1300);
+
 create or replace function public.is_aj_admin()
 returns boolean
 language sql stable
@@ -67,6 +78,7 @@ for each row execute procedure public.handle_new_user();
 alter table public.profiles enable row level security;
 alter table public.links enable row level security;
 alter table public.orders enable row level security;
+alter table public.subscription_plans enable row level security;
 
 create policy profiles_select_own_or_admin
 on public.profiles for select to authenticated
@@ -110,6 +122,17 @@ with check (public.is_aj_admin());
 revoke all on public.orders from anon, authenticated;
 grant select, insert on public.orders to authenticated;
 grant update (status) on public.orders to authenticated;
+
+revoke all on public.subscription_plans from anon, authenticated;
+grant select, update on public.subscription_plans to authenticated;
+create policy subscription_plans_read_active
+on public.subscription_plans for select to authenticated
+using (is_active = true or public.is_aj_admin());
+create policy subscription_plans_admin_update
+on public.subscription_plans for update to authenticated
+using (public.is_aj_admin())
+with check (public.is_aj_admin());
+
 
 -- Atomically checks the user's allowance, creates a short link, and consumes one link.
 create or replace function public.create_short_link(p_slug text, p_destination_url text)
