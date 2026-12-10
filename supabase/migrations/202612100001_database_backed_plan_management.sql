@@ -32,7 +32,12 @@ on public.subscription_plans for update to authenticated
 using (public.is_aj_admin())
 with check (public.is_aj_admin());
 
--- Store the exact plan terms attached to each order so later plan edits cannot change an existing customer order.\nalter table public.orders add column if not exists plan_price_usd numeric(10,2);\nalter table public.orders add column if not exists plan_duration_days integer;\nalter table public.orders add column if not exists plan_link_quota integer;\n\n-- Approval uses the order snapshot; legacy orders fall back to the current plan catalog.
+-- Snapshot the plan terms at order submission so later plan edits cannot alter an existing purchase.
+alter table public.orders add column if not exists plan_price_usd numeric(10,2);
+alter table public.orders add column if not exists plan_duration_days integer;
+alter table public.orders add column if not exists plan_link_quota integer;
+
+-- Approval uses the order snapshot; legacy orders fall back to the current plan catalog.
 create or replace function public.approve_subscription_order(order_id uuid)
 returns void
 language plpgsql
@@ -41,7 +46,9 @@ set search_path = ''
 as $$
 declare
   o public.orders%rowtype;
-  p public.subscription_plans%rowtype;\n  v_days integer;\n  v_quota integer;
+  p public.subscription_plans%rowtype;
+  v_days integer;
+  v_quota integer;
 begin
   if not public.is_aj_admin() then
     raise exception 'Not authorized';
@@ -64,9 +71,12 @@ begin
     raise exception 'Selected plan is unavailable';
   end if;
 
+  v_days := coalesce(o.plan_duration_days, p.duration_days);
+  v_quota := coalesce(o.plan_link_quota, p.link_quota);
+
   update public.profiles
-  set subscription_expires_at = now() + make_interval(days => p.duration_days),
-      subscription_links_total = p.link_quota,
+  set subscription_expires_at = now() + make_interval(days => v_days),
+      subscription_links_total = v_quota,
       subscription_links_used = 0
   where id = o.user_id;
 
