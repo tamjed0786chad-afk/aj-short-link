@@ -3,11 +3,11 @@
 ## প্রজেক্টে যা আছে
 - Gmail দিয়ে Register/Login এবং email verification flow
 - ৩ দিনের / ২০ লিংকের trial (ডাটাবেস ফাংশন দ্বারা quota check)
-- $2 / ৭ দিন / ৬০০ লিংক, $3 / ১৫ দিন / ৫০০ লিংক, $5 / ৩০ দিন / ১,৩০০ লিংক
+- $2 / ৭ দিন / ৪০০ লিংক, $3 / ১৫ দিন / ৫০০ লিংক, $5 / ৩০ দিন / ১,৩০০ লিংক
 - Link create, copy, edit destination, stop/start, delete এবং click count
 - bKash / Binance Pay screenshot জমা দিয়ে Admin manual approval
 - Admin inbox, dark mode এবং support link
-- Vercel redirect endpoint `/r/:slug`
+- Short-link redirect: `https://your-project.vercel.app/কোড` (পুরোনো `/r/কোড` লিংকও সমর্থিত)
 
 ## গুরুত্বপূর্ণ নিরাপত্তা
 `app.js`-এ কেবল Supabase Project URL এবং Publishable Key আছে। এগুলো browser client-এর জন্য। **Supabase Secret / service_role key কখনো app.js, GitHub repository, বা browser-এ দেবেন না।** Secret key শুধু Vercel Environment Variables-এ থাকবে।
@@ -26,7 +26,15 @@
 8. Supabase Storage-এ `payment-proofs` private bucket আছে কি না দেখুন; file size limit 5MB বা বেশি রাখুন। Existing policies যেন user নিজের ফাইল upload/read করতে পারে এবং admin read করতে পারে তা নিশ্চিত করুন।
 
 ## ডাটাবেস
-আপনার Supabase-এ আগেই `profiles`, `links`, `orders`, RPC functions, trigger এবং policies তৈরি হয়েছে বলে জানা গেছে। **পুরো `schema.sql` আবার চালাবেন না**—আগে তৈরি trigger/table-এ duplicate error হতে পারে।
+প্রাথমিক সেটআপে `profiles`, `links`, `orders`, প্রয়োজনীয় RPC functions, trigger এবং RLS policies আগে থেকে থাকতে হবে। **পুরো `schema.sql` আবার চালাবেন না**—আগে তৈরি trigger/table-এ duplicate error হতে পারে।
+
+এই repository-র অতিরিক্ত migration-গুলো Supabase SQL Editor-এ একই project-এ নিচের ক্রমে একবার করে প্রয়োগ ও যাচাই করতে হবে:
+1. `supabase/migrations/202612090001_admin_account_directory.sql`
+2. `supabase/migrations/202612090002_correct_p7_quota_and_admin_auth.sql`
+3. `supabase/migrations/202612090003_short_links_and_unique_clicks.sql`
+4. `supabase/migrations/202612100001_database_backed_plan_management.sql`
+
+Migration প্রয়োগ না হলে Registered Users/Live Accounts, Unique Clicks বা database-backed Manage Plans/নতুন Order snapshot ঠিকভাবে কাজ নাও করতে পারে। Migration সফল হয়েছে বলে ধরে নেবেন না—Supabase-এ ফলাফল যাচাই করুন।
 
 ## পেমেন্ট
 - bKash: +880 1777-986976
@@ -38,9 +46,4 @@
 নতুন test Gmail দিয়ে registration, email verification, login, trial link create, link redirect, click count, edit/stop/start/delete, order submit, Admin proof view, approve/reject এবং expiry/quota পরীক্ষা করুন। Production customer নেওয়ার আগে এসব পরীক্ষা শেষ করুন।
 
 
-## নতুন Plan Management Migration
-Admin Panel-এর Manage Plans থেকে package price, duration ও link quota পরিবর্তন করতে Supabase SQL Editor-এ এই migration চালাতে হবে:
 
-`supabase/migrations/202612100001_database_backed_plan_management.sql`
-
-এই migration subscription plan catalog, admin-only update policy, server-assigned order term snapshots এবং approval function আপডেট করে। নতুন migration চালানোর আগে আগের migration-গুলো একই Supabase project-এ সঠিক ক্রমে প্রয়োগ করা আছে কি না যাচাই করুন।
