@@ -3,7 +3,7 @@
 ## প্রজেক্টে যা আছে
 - Gmail দিয়ে Register/Login এবং email verification flow
 - ৩ দিনের / ২০ লিংকের trial (ডাটাবেস ফাংশন দ্বারা quota check)
-- $2 / ৭ দিন / ৪০০ লিংক, $3 / ১৫ দিন / ৫০০ লিংক, $5 / ৩০ দিন / ১,৩০০ লিংক
+- $2 / ৭ দিন / ৬০০ লিংক, $3 / ১৫ দিন / ৫০০ লিংক, $5 / ৩০ দিন / ১,৩০০ লিংক
 - Link create, copy, edit destination, stop/start, delete এবং click count
 - bKash / Binance Pay screenshot জমা দিয়ে Admin manual approval
 - Admin inbox, dark mode এবং support link
