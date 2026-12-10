@@ -259,7 +259,7 @@ body.workspace-mode{background:radial-gradient(ellipse at 8% 8%,#e9efff 0,transp
 #adminPanel .admin-nav:hover{background:#ffffff12;border-color:#ffffff18;transform:translateX(2px)}
 #adminPanel .admin-nav.active{background:linear-gradient(110deg,#4e6de0,#3855bd);border-color:#7890f5;color:#fff;box-shadow:0 8px 20px rgba(54,83,190,.28)}
 #adminPanel .admin-nav span{min-width:24px;text-align:center;background:#f0a34a;color:#182341;font-weight:900}
-#adminPanel .admin-sidebar .admin-logout-nav{margin-top:auto;color:#ffdede;border-top:1px solid #ffffff20;border-radius:0 0 10px 10px;padding-top:17px}
+#adminPanel .admin-sidebar .admin-logout-nav{display:flex;align-items:center;width:100%;min-height:45px;padding:12px 13px;border:1px solid transparent;border-radius:11px;background:transparent;text-align:left;color:#ffdede;font:700 13px 'DM Sans','Hind Siliguri',sans-serif;cursor:pointer;margin-top:auto;color:#ffdede;border-top:1px solid #ffffff20;border-radius:0 0 10px 10px;padding-top:17px}
 #adminPanel .admin-sidebar .admin-logout-nav:hover{background:#a934452b;border-color:transparent;color:#fff}
 #adminPanel .admin-content{min-width:0;padding:10px 0 34px}
 #adminPanel .admin-content>.dash-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:25px 0 22px}
