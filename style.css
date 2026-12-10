@@ -23,3 +23,43 @@ body.dark .customer-nav{color:#dce5ff}
 
 /* Separate Original URL and Short Link columns in My Links */
 #myLinks table{min-width:980px}#myLinks th:nth-child(1),#myLinks td:nth-child(1){width:31%;min-width:260px}#myLinks th:nth-child(2),#myLinks td:nth-child(2){width:22%;min-width:190px}.original-url,.short-url{display:block;overflow-wrap:anywhere;word-break:break-word;line-height:1.5}.original-cell .original-url{font-weight:500}.short-cell .short-url{font-weight:800}
+
+/* Spacious, responsive My Links table */
+main{max-width:1600px;padding-left:24px;padding-right:24px}
+.customer-shell{grid-template-columns:220px minmax(0,1fr);gap:24px;max-width:1560px}
+#myLinks{width:100%;padding:30px 32px}
+#myLinks .table-wrap{overflow:visible}
+#myLinks table{width:100%;min-width:0;table-layout:fixed}
+#myLinks th,#myLinks td{padding:18px 14px;vertical-align:middle}
+#myLinks th:nth-child(1),#myLinks td:nth-child(1){width:27%;min-width:0}
+#myLinks th:nth-child(2),#myLinks td:nth-child(2){width:23%;min-width:0}
+#myLinks th:nth-child(3),#myLinks td:nth-child(3),#myLinks th:nth-child(4),#myLinks td:nth-child(4){width:9%;min-width:0}
+#myLinks th:nth-child(5),#myLinks td:nth-child(5){width:32%;min-width:0}
+#myLinks .original-url,#myLinks .short-url{display:block;overflow-wrap:anywhere;word-break:break-word;line-height:1.55}
+#myLinks .original-cell .original-url{font-weight:500}
+#myLinks .short-cell .short-url{font-weight:800}
+#myLinks .actions{min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#myLinks .actions button{min-width:0;padding:11px 6px;font-size:12px}
+@media(max-width:900px){
+ main{padding-left:12px;padding-right:12px}
+ .customer-shell{grid-template-columns:1fr;gap:12px}
+ #myLinks{padding:22px 18px}
+ #myLinks .table-wrap{overflow:visible}
+ #myLinks table,#myLinks tbody{display:block;width:100%}
+ #myLinks thead{display:none}
+ #myLinks tbody tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px;padding:12px 0;border-bottom:1px solid var(--line)}
+ #myLinks tbody td{display:block;width:auto!important;min-width:0!important;padding:10px 8px;border:0;overflow-wrap:anywhere}
+ #myLinks tbody td:nth-child(1)::before{content:"Original URL";display:block;margin-bottom:7px;color:var(--muted);font-size:10px;font-weight:800}
+ #myLinks tbody td:nth-child(2)::before{content:"Short Link";display:block;margin-bottom:7px;color:var(--muted);font-size:10px;font-weight:800}
+ #myLinks tbody td:nth-child(3)::before{content:"Link Clicks";display:block;margin-bottom:7px;color:var(--muted);font-size:10px;font-weight:800}
+ #myLinks tbody td:nth-child(4)::before{content:"Unique Clicks";display:block;margin-bottom:7px;color:var(--muted);font-size:10px;font-weight:800}
+ #myLinks tbody td:nth-child(5){grid-column:1/-1}
+ #myLinks tbody td:nth-child(5)::before{content:"Actions";display:block;margin-bottom:7px;color:var(--muted);font-size:10px;font-weight:800}
+ #myLinks .actions{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+}
+@media(max-width:480px){
+ #myLinks{padding:18px 12px}
+ #myLinks tbody tr{gap:0 8px}
+ #myLinks .actions{gap:5px}
+ #myLinks .actions button{font-size:11px;padding:10px 3px}
+}
