@@ -19,9 +19,9 @@
  <div class="hero-copy"><span class="eyebrow">SIMPLE. FAST. SMART.</span><h1>লম্বা লিংককে ছোট করুন,<br><em>ক্লিকের হিসাব রাখুন।</em></h1><p>A J SHORT LINK দিয়ে সহজেই URL ছোট করুন এবং আপনার সব লিংক এক জায়গা থেকে পরিচালনা করুন।</p>
  <div class="hero-points"><span>✓ সহজ Link Management</span><span>✓ Click Tracking</span><span>✓ Secure Account</span></div></div>
  <div class="auth-card card">
-  <div class="auth-tabs"><button id="loginTab" class="tab active">Log in</button><button id="regTab" class="tab">Create account</button></div>
-  <div class="auth-heading"><span class="eyebrow">WELCOME TO AJ</span><h2 id="authTitle">Welcome back</h2><p id="authSub">আপনার অ্যাকাউন্টে প্রবেশ করুন।</p></div>
-  <div id="normalAuth">
+  
+  <div class="auth-heading"><span class="eyebrow">WELCOME TO AJ</span><h2 id="authTitle">Google দিয়ে চালিয়ে যান</h2><p id="authSub">প্রথমবার হলে অ্যাকাউন্ট তৈরি হবে, পরে একই Gmail দিয়ে লগইন হবে।</p></div>
+  <div id="normalAuth" hidden>
    <label for="email">Gmail address</label><input id="email" type="email" autocomplete="email" placeholder="name@gmail.com">
    <label for="password">Password</label><div class="password-wrap"><input id="password" type="password" autocomplete="current-password" placeholder="৮ থেকে ১২ অক্ষর"><button type="button" class="eye" data-eye="password" aria-label="Show password">◉</button></div>
    <button id="forgotLink" class="text-link">Forgot password?</button>
@@ -30,8 +30,8 @@
   </div>
   <div id="resetPanel" hidden><p class="muted">আপনার Gmail-এ password reset link পাঠানো হবে।</p><button id="sendReset" class="btn btn-primary full">Send reset link</button><button id="backLogin" class="text-link">Back to login</button></div>
   <div id="newPasswordPanel" hidden><label for="newPassword">New password (৮–১২ অক্ষর)</label><div class="password-wrap"><input id="newPassword" type="password" autocomplete="new-password"><button type="button" class="eye" data-eye="newPassword">◉</button></div><button id="savePassword" class="btn btn-primary full">Update password</button></div>
-  <div class="or"><span>OR</span></div><button id="googleBtn" class="btn btn-google full"><b>G</b> Continue with Google</button>
-  <p id="authMsg" class="message" aria-live="polite"></p><small class="muted auth-note">নতুন অ্যাকাউন্টে Gmail verification প্রয়োজন হবে।</small>
+  <button id="googleBtn" class="btn btn-google full"><b>G</b> Continue with Google</button>
+  <p id="authMsg" class="message" aria-live="polite"></p>
  </div>
 </section>
 
