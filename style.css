@@ -63,3 +63,5 @@ main{max-width:1600px;padding-left:24px;padding-right:24px}
  #myLinks .actions{gap:5px}
  #myLinks .actions button{font-size:11px;padding:10px 3px}
 }
+
+#paymentCheckout[hidden]{display:none!important}
