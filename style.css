@@ -118,3 +118,46 @@ body.workspace-mode main{padding-top:12px}
 .plan-editor-row label{margin:0;font-size:11px}
 .plan-editor-row input{margin-top:6px}
 @media(max-width:760px){.plan-editor-row{grid-template-columns:1fr 1fr}.plan-editor-row>div{grid-column:1/-1}.plan-editor-row button{grid-column:1/-1}}
+
+
+/* PHASE 1 — isolated Login / Register visual design only.
+   Scoped to the public authentication page; customer/admin workspace styles stay untouched. */
+body:not(.workspace-mode){background:radial-gradient(ellipse at 12% 18%,#e7edff 0,transparent 34%),radial-gradient(ellipse at 88% 78%,#e9f8ff 0,transparent 30%),#f6f8fd}
+body:not(.workspace-mode) .topbar{height:82px;padding-left:max(5%,calc((100% - 1240px)/2));padding-right:max(5%,calc((100% - 1240px)/2));background:rgba(255,255,255,.92);backdrop-filter:blur(14px);border-bottom:1px solid #e8edf7}
+body:not(.workspace-mode) main{max-width:1240px;padding-left:28px;padding-right:28px}
+#auth.auth-layout{min-height:calc(100vh - 158px);grid-template-columns:minmax(0,1.08fr) minmax(390px,.82fr);gap:clamp(36px,7vw,100px);padding:58px 0 64px}
+#auth .hero-copy{position:relative;padding:clamp(22px,4vw,54px);border:1px solid rgba(255,255,255,.82);border-radius:28px;background:linear-gradient(145deg,rgba(255,255,255,.78),rgba(242,246,255,.55));box-shadow:0 24px 70px rgba(42,65,130,.07);overflow:hidden}
+#auth .hero-copy:after{content:"AJ";position:absolute;right:-18px;bottom:-74px;font-size:clamp(150px,20vw,270px);font-weight:800;letter-spacing:-18px;line-height:1;color:rgba(66,99,235,.045);pointer-events:none}
+#auth .hero-copy .eyebrow{display:inline-flex;align-items:center;gap:9px;padding:9px 13px;border:1px solid #dce5ff;border-radius:30px;background:#fff;color:#3657d8;letter-spacing:1.7px}
+#auth .hero-copy h1{font-size:clamp(35px,4.2vw,57px);line-height:1.2;letter-spacing:-1.5px;margin:24px 0 17px;max-width:650px}
+#auth .hero-copy>p{max-width:540px;font-size:16px;line-height:1.9;color:#697590}
+#auth .hero-points{position:relative;z-index:1;gap:10px;margin-top:30px}
+#auth .hero-points span{padding:11px 14px;border-radius:30px;background:#fff;border:1px solid #e5eaf5;color:#405071;box-shadow:0 5px 15px rgba(34,53,100,.04)}
+#auth .auth-card{justify-self:stretch;max-width:470px;padding:clamp(25px,3vw,36px);border:1px solid rgba(226,232,245,.95);border-radius:24px;background:rgba(255,255,255,.97);box-shadow:0 24px 75px rgba(31,49,99,.12)}
+#auth .auth-tabs{padding:5px;border:1px solid #e8edf7;background:#f4f6fb;border-radius:13px}
+#auth .tab{padding:12px 10px;border-radius:10px}
+#auth .tab.active{color:#fff;background:linear-gradient(135deg,#5274f5,#3454d7);box-shadow:0 7px 18px rgba(66,99,235,.22)}
+#auth .auth-heading{margin:27px 0 23px}
+#auth .auth-heading h2{font-size:29px;letter-spacing:-.6px}
+#auth label{color:#34415e;font-size:12px}
+#auth input{min-height:48px;border-color:#e0e6f1;background:#fbfcff}
+#auth input:focus{background:#fff}
+#auth .btn-primary{min-height:48px;border-radius:11px;background:linear-gradient(135deg,#5577f5,#3455d8);box-shadow:0 9px 20px rgba(66,99,235,.2)}
+#auth .btn-google{min-height:47px;border-radius:11px;background:#fff}
+#auth .or{margin:20px 0}
+#auth .auth-note{line-height:1.7}
+body:not(.workspace-mode) footer{min-height:66px;background:#111b37}
+@media(max-width:900px){
+ #auth.auth-layout{grid-template-columns:minmax(0,1fr) minmax(340px,.9fr);gap:22px}
+ #auth .hero-copy{padding:26px}
+ #auth .hero-copy h1{font-size:clamp(30px,4vw,42px)}
+}
+@media(max-width:700px){
+ body:not(.workspace-mode) main{padding-left:16px;padding-right:16px}
+ #auth.auth-layout{min-height:auto;grid-template-columns:1fr;gap:20px;padding:28px 0 38px}
+ #auth .hero-copy{padding:24px 20px;border-radius:20px;text-align:center}
+ #auth .hero-copy h1{font-size:34px}
+ #auth .hero-copy>p{font-size:14px}
+ #auth .hero-points{justify-content:center}
+ #auth .auth-card{max-width:none;padding:24px 20px;border-radius:20px}
+}
