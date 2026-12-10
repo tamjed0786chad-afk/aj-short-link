@@ -7,7 +7,7 @@
 - Link create, copy, edit destination, stop/start, delete এবং click count
 - bKash / Binance Pay screenshot জমা দিয়ে Admin manual approval
 - Admin inbox, dark mode এবং support link
-- Vercel redirect endpoint `/r/:slug`
+- Short-link redirect: `https://your-project.vercel.app/কোড` (পুরোনো `/r/কোড` লিংকও সমর্থিত)
 
 ## গুরুত্বপূর্ণ নিরাপত্তা
 `app.js`-এ কেবল Supabase Project URL এবং Publishable Key আছে। এগুলো browser client-এর জন্য। **Supabase Secret / service_role key কখনো app.js, GitHub repository, বা browser-এ দেবেন না।** Secret key শুধু Vercel Environment Variables-এ থাকবে।
@@ -26,7 +26,18 @@
 8. Supabase Storage-এ `payment-proofs` private bucket আছে কি না দেখুন; file size limit 5MB বা বেশি রাখুন। Existing policies যেন user নিজের ফাইল upload/read করতে পারে এবং admin read করতে পারে তা নিশ্চিত করুন।
 
 ## ডাটাবেস
-আপনার Supabase-এ আগেই `profiles`, `links`, `orders`, RPC functions, trigger এবং policies তৈরি হয়েছে বলে জানা গেছে। **পুরো `schema.sql` আবার চালাবেন না**—আগে তৈরি trigger/table-এ duplicate error হতে পারে।
+প্রাথমিক সেটআপে `profiles`, `links`, `orders`, প্রয়োজনীয় RPC functions, trigger এবং RLS policies আগে থেকে থাকতে হবে। **পুরো `schema.sql` আবার চালাবেন না**—আগে তৈরি trigger/table-এ duplicate error হতে পারে।
+
+এই repository-র migration-গুলো একই Supabase project-এ প্রয়োগ করতে হবে। বর্তমান A J SHORT LINK প্রজেক্টে নিচের migration-গুলো প্রয়োগ করে যাচাই করা হয়েছে:
+1. `supabase/migrations/202612090001_admin_account_directory.sql`
+2. `supabase/migrations/202612090003_short_links_and_unique_clicks.sql`
+3. `supabase/migrations/202612100001_database_backed_plan_management.sql`
+4. `supabase/migrations/202612100002_preserve_pending_order_snapshots.sql`
+5. `supabase/migrations/202612100003_security_hardening_and_rls_performance.sql`
+
+**গুরুত্বপূর্ণ:** `202612090002_correct_p7_quota_and_admin_auth.sql` পুরোনো/legacy migration। বর্তমান ডাটাবেসে এর প্রয়োজনীয় Admin authorization ও ৪০০-link quota logic আগে থেকেই আছে; নতুন snapshot-ভিত্তিক approval migration-এর পরে এটি চালালে পুরোনো approval function ফিরে আসতে পারে। তাই বর্তমান প্রজেক্টে এটি আলাদাভাবে চালাবেন না।
+
+Migration প্রয়োগের পর Supabase Migration History, তিনটি plan row, Admin RPC, order snapshot trigger, private payment-proofs bucket এবং unique-click table যাচাই করুন।
 
 ## পেমেন্ট
 - bKash: +880 1777-986976
@@ -36,3 +47,6 @@
 
 ## প্রকাশের আগে পরীক্ষা
 নতুন test Gmail দিয়ে registration, email verification, login, trial link create, link redirect, click count, edit/stop/start/delete, order submit, Admin proof view, approve/reject এবং expiry/quota পরীক্ষা করুন। Production customer নেওয়ার আগে এসব পরীক্ষা শেষ করুন।
+
+
+

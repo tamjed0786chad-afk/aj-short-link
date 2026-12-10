@@ -30,6 +30,9 @@ create table public.orders (
   user_id uuid not null references auth.users(id) on delete cascade,
   email text not null,
   plan text not null check (plan in ('p7','p15','p30')),
+  plan_price_usd numeric(10,2),
+  plan_duration_days integer,
+  plan_link_quota integer,
   payment_method text not null check (payment_method in ('bkash','binance')),
   transaction_id text,
   proof_path text not null,
@@ -37,11 +40,23 @@ create table public.orders (
   created_at timestamptz not null default now()
 );
 
+create table public.subscription_plans (
+  code text primary key check (code in ('p7','p15','p30')),
+  price_usd numeric(10,2) not null check (price_usd > 0),
+  duration_days integer not null check (duration_days > 0),
+  link_quota integer not null check (link_quota > 0),
+  is_active boolean not null default true,
+  updated_at timestamptz not null default now()
+);
+insert into public.subscription_plans(code,price_usd,duration_days,link_quota)
+values ('p7',2,7,400),('p15',3,15,500),('p30',5,30,1300);
+
 create or replace function public.is_aj_admin()
 returns boolean
 language sql stable
 as $$
-  select coalesce((auth.jwt() ->> 'email') = 'noyonhossainaaaaaa@gmail.com', false);
+  select auth.uid() is not null
+     and lower(coalesce(auth.jwt() ->> 'email', '')) = 'noyonhossainaaaaaa@gmail.com';
 $$;
 
 -- Create a profile automatically when a new Auth user registers.
@@ -66,6 +81,7 @@ for each row execute procedure public.handle_new_user();
 alter table public.profiles enable row level security;
 alter table public.links enable row level security;
 alter table public.orders enable row level security;
+alter table public.subscription_plans enable row level security;
 
 create policy profiles_select_own_or_admin
 on public.profiles for select to authenticated
@@ -109,6 +125,46 @@ with check (public.is_aj_admin());
 revoke all on public.orders from anon, authenticated;
 grant select, insert on public.orders to authenticated;
 grant update (status) on public.orders to authenticated;
+
+revoke all on public.subscription_plans from anon, authenticated;
+grant select, update on public.subscription_plans to authenticated;
+create policy subscription_plans_read_active
+on public.subscription_plans for select to authenticated
+using (is_active = true or public.is_aj_admin());
+create policy subscription_plans_admin_update
+on public.subscription_plans for update to authenticated
+using (public.is_aj_admin())
+with check (public.is_aj_admin());
+
+create or replace function public.set_order_plan_snapshot()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  p public.subscription_plans%rowtype;
+begin
+  select * into p
+  from public.subscription_plans
+  where code = new.plan and is_active = true;
+
+  if not found then
+    raise exception 'Selected plan is unavailable';
+  end if;
+
+  new.plan_price_usd := p.price_usd;
+  new.plan_duration_days := p.duration_days;
+  new.plan_link_quota := p.link_quota;
+  return new;
+end;
+$$;
+
+revoke all on function public.set_order_plan_snapshot() from public, anon, authenticated;
+create trigger orders_snapshot_plan_terms
+before insert on public.orders
+for each row execute function public.set_order_plan_snapshot();
+
 
 -- Atomically checks the user's allowance, creates a short link, and consumes one link.
 create or replace function public.create_short_link(p_slug text, p_destination_url text)
@@ -196,6 +252,7 @@ set search_path = ''
 as $$
 declare
   o public.orders%rowtype;
+  p public.subscription_plans%rowtype;
   d integer;
   q integer;
 begin
@@ -208,10 +265,10 @@ begin
     raise exception 'Order not pending';
   end if;
 
-  if o.plan = 'p7' then d := 7; q := 400;
-  elsif o.plan = 'p15' then d := 15; q := 500;
-  else d := 30; q := 1300;
-  end if;
+  select * into p from public.subscription_plans where code = o.plan and is_active = true;
+  if not found then raise exception 'Selected plan is unavailable'; end if;
+  d := coalesce(o.plan_duration_days, p.duration_days);
+  q := coalesce(o.plan_link_quota, p.link_quota);
 
   update public.profiles
   set subscription_expires_at = now() + make_interval(days => d),
