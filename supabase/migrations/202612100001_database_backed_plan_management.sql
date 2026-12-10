@@ -37,6 +37,37 @@ alter table public.orders add column if not exists plan_price_usd numeric(10,2);
 alter table public.orders add column if not exists plan_duration_days integer;
 alter table public.orders add column if not exists plan_link_quota integer;
 
+-- The database, not browser input, assigns the exact terms for each new order.
+create or replace function public.set_order_plan_snapshot()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  p public.subscription_plans%rowtype;
+begin
+  select * into p
+  from public.subscription_plans
+  where code = new.plan and is_active = true;
+
+  if not found then
+    raise exception 'Selected plan is unavailable';
+  end if;
+
+  new.plan_price_usd := p.price_usd;
+  new.plan_duration_days := p.duration_days;
+  new.plan_link_quota := p.link_quota;
+  return new;
+end;
+$;
+
+revoke all on function public.set_order_plan_snapshot() from public, anon, authenticated;
+drop trigger if exists orders_snapshot_plan_terms on public.orders;
+create trigger orders_snapshot_plan_terms
+before insert on public.orders
+for each row execute function public.set_order_plan_snapshot();
+
 -- Approval uses the order snapshot; legacy orders fall back to the current plan catalog.
 create or replace function public.approve_subscription_order(order_id uuid)
 returns void
