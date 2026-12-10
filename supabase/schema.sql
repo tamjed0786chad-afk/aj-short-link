@@ -209,7 +209,7 @@ begin
     raise exception 'Order not pending';
   end if;
 
-  if o.plan = 'p7' then d := 7; q := 600;
+  if o.plan = 'p7' then d := 7; q := 400;
   elsif o.plan = 'p15' then d := 15; q := 500;
   else d := 30; q := 1300;
   end if;
