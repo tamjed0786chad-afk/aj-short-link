@@ -108,3 +108,13 @@ body.workspace-mode main{padding-top:12px}
 .admin-view[hidden]{display:none!important}
 @media(max-width:1100px){.customer-link-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.customer-link-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Editable Admin plan catalog */
+.plan-editor{display:grid;gap:12px}
+.plan-editor-row{display:grid;grid-template-columns:100px repeat(3,minmax(100px,1fr)) auto;gap:12px;align-items:end;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.plan-editor-row>div{align-self:center}
+.plan-editor-row small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.plan-editor-row label{margin:0;font-size:11px}
+.plan-editor-row input{margin-top:6px}
+@media(max-width:760px){.plan-editor-row{grid-template-columns:1fr 1fr}.plan-editor-row>div{grid-column:1/-1}.plan-editor-row button{grid-column:1/-1}}
