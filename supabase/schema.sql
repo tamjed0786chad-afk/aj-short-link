@@ -136,6 +136,35 @@ on public.subscription_plans for update to authenticated
 using (public.is_aj_admin())
 with check (public.is_aj_admin());
 
+create or replace function public.set_order_plan_snapshot()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  p public.subscription_plans%rowtype;
+begin
+  select * into p
+  from public.subscription_plans
+  where code = new.plan and is_active = true;
+
+  if not found then
+    raise exception 'Selected plan is unavailable';
+  end if;
+
+  new.plan_price_usd := p.price_usd;
+  new.plan_duration_days := p.duration_days;
+  new.plan_link_quota := p.link_quota;
+  return new;
+end;
+$;
+
+revoke all on function public.set_order_plan_snapshot() from public, anon, authenticated;
+create trigger orders_snapshot_plan_terms
+before insert on public.orders
+for each row execute function public.set_order_plan_snapshot();
+
 
 -- Atomically checks the user's allowance, creates a short link, and consumes one link.
 create or replace function public.create_short_link(p_slug text, p_destination_url text)
