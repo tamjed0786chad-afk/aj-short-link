@@ -235,3 +235,90 @@ body.workspace-mode.dark .customer-content .section-title h2,body.workspace-mode
  body.workspace-mode .customer-content .create-row .btn{width:100%}
  body.workspace-mode .customer-link-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* PHASE 3 — Admin Login and Admin Panel visual refresh only.
+   Existing authentication, admin API, data loading and actions remain unchanged. */
+body.workspace-mode{background:radial-gradient(ellipse at 8% 8%,#e9efff 0,transparent 32%),#f4f6fc}
+#adminLoginPage.auth-layout{min-height:calc(100vh - 24px);display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:54px 20px}
+#adminLoginPage .auth-card{width:min(100%,470px);max-width:470px;padding:38px;border:1px solid #e1e7f3;border-radius:24px;background:rgba(255,255,255,.98);box-shadow:0 24px 75px rgba(31,49,99,.13)}
+#adminLoginPage .auth-heading{margin:0 0 27px}
+#adminLoginPage .auth-heading .eyebrow{display:inline-flex;padding:8px 12px;border:1px solid #e0e7ff;border-radius:30px;background:#f5f7ff;color:#405fe0}
+#adminLoginPage .auth-heading h2{font-size:30px;letter-spacing:-.7px;margin:14px 0 8px}
+#adminLoginPage label{display:block;margin:15px 0 7px;color:#34415e;font-size:12px;font-weight:800}
+#adminLoginPage input{min-height:49px;border:1px solid #e0e6f1;border-radius:11px;background:#fbfcff}
+#adminLoginPage .btn-primary{min-height:49px;margin-top:19px;border-radius:11px;background:linear-gradient(135deg,#5577f5,#3455d8);box-shadow:0 9px 20px rgba(66,99,235,.2)}
+#adminLoginPage #adminLoginBack{min-height:46px;margin-top:9px;border-radius:11px}
+#adminPanel{min-height:calc(100vh - 24px)}
+#adminPanel .admin-shell{grid-template-columns:248px minmax(0,1fr);gap:27px;max-width:1560px;align-items:stretch}
+#adminPanel .admin-sidebar{position:sticky;top:18px;min-height:calc(100vh - 36px);height:calc(100vh - 36px);max-height:900px;overflow:auto;padding:25px 17px 18px;border:1px solid rgba(255,255,255,.09);border-radius:22px;background:linear-gradient(155deg,#101a36 0%,#17264b 56%,#203766 100%);box-shadow:0 18px 48px rgba(20,35,75,.16);gap:7px}
+#adminPanel .admin-sidebar .side-brand{display:block;padding:5px 12px 23px;margin-bottom:6px;border-bottom:1px solid #ffffff20;font-size:18px;letter-spacing:.2px}
+#adminPanel .admin-sidebar .side-brand b{color:#9eb3ff}
+#adminPanel .admin-sidebar .sidebar-kicker{padding:8px 12px 5px;color:#91a8e9;font-size:10px;font-weight:800;letter-spacing:2px}
+#adminPanel .admin-nav{width:100%;min-height:45px;padding:12px 13px;border:1px solid transparent;border-radius:11px;color:#dce5ff;font:700 13px 'DM Sans','Hind Siliguri',sans-serif;transition:background .18s,border-color .18s,transform .18s}
+#adminPanel .admin-nav:hover{background:#ffffff12;border-color:#ffffff18;transform:translateX(2px)}
+#adminPanel .admin-nav.active{background:linear-gradient(110deg,#4e6de0,#3855bd);border-color:#7890f5;color:#fff;box-shadow:0 8px 20px rgba(54,83,190,.28)}
+#adminPanel .admin-nav span{min-width:24px;text-align:center;background:#f0a34a;color:#182341;font-weight:900}
+#adminPanel .admin-sidebar .admin-logout-nav{margin-top:auto;color:#ffdede;border-top:1px solid #ffffff20;border-radius:0 0 10px 10px;padding-top:17px}
+#adminPanel .admin-sidebar .admin-logout-nav:hover{background:#a934452b;border-color:transparent;color:#fff}
+#adminPanel .admin-content{min-width:0;padding:10px 0 34px}
+#adminPanel .admin-content>.dash-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:25px 0 22px}
+#adminPanel .admin-content>.dash-heading h1{font-size:clamp(27px,3vw,36px);letter-spacing:-1px;margin:7px 0}
+#adminPanel .admin-content>.dash-heading p{color:#75819b;font-size:13px}
+#adminPanel .admin-content>.dash-heading .eyebrow{color:#4663d6;font-weight:900;letter-spacing:1.7px}
+#adminPanel .admin-content>.admin-summary{display:none}
+#adminPanel .admin-view{min-width:0;margin:0 0 18px;padding:26px 28px;border:1px solid #e5eaf4;border-radius:19px;background:rgba(255,255,255,.97);box-shadow:0 12px 35px rgba(34,52,100,.055)}
+#adminPanel .admin-view .section-title{align-items:center;margin-bottom:20px}
+#adminPanel .admin-view .section-title h2{font-size:21px;letter-spacing:-.35px;margin:5px 0}
+#adminPanel .admin-view .section-title .eyebrow{color:#536edb;font-size:10px;font-weight:900;letter-spacing:1.6px}
+#adminPanel .admin-view .admin-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 22px}
+#adminPanel .admin-view .admin-summary .stat{padding:20px 21px;border:1px solid #e8edf7;border-radius:15px;background:linear-gradient(145deg,#fff,#f7f9ff);box-shadow:none}
+#adminPanel .admin-view .admin-summary .stat span{color:#78839b;font-size:11px;font-weight:800}
+#adminPanel .admin-view .admin-summary .stat strong{display:block;margin-top:9px;color:#26375f;font-size:30px;letter-spacing:-1px}
+#adminPanel .admin-view .table-wrap{overflow-x:auto;border:1px solid #e9edf5;border-radius:13px}
+#adminPanel .admin-view table{width:100%;border-collapse:separate;border-spacing:0;min-width:680px}
+#adminPanel .admin-view th{padding:14px 15px;background:#f5f7fc;color:#64718e;font-size:10px;font-weight:900;letter-spacing:.7px;text-transform:uppercase;white-space:nowrap}
+#adminPanel .admin-view td{padding:15px;border-top:1px solid #edf0f6;color:#34415e;font-size:12px;vertical-align:middle}
+#adminPanel .admin-view tbody tr:hover{background:#fafbff}
+#adminPanel .admin-view .empty{padding:28px;text-align:center;color:#8993a8}
+#adminPanel .inbox-list{gap:14px;margin-top:20px}
+#adminPanel .order-card{padding:20px;border:1px solid #e5eaf4;border-radius:15px;background:linear-gradient(145deg,#fff,#fafbff);box-shadow:0 6px 18px rgba(35,54,100,.035)}
+#adminPanel .order-card>b{color:#26375f;font-size:14px;overflow-wrap:anywhere}
+#adminPanel .order-card p{font-size:12px;line-height:1.7}
+#adminPanel .order-actions{gap:9px;margin-top:15px}
+#adminPanel .order-actions button{min-height:38px;padding:8px 14px;border:1px solid #dfe5f1;border-radius:9px;background:#fff;color:#405174;font-weight:800;cursor:pointer}
+#adminPanel .order-actions .btn-primary{border-color:#4969e4;background:#4969e4;color:#fff}
+#adminPanel .plan-editor-row{padding:19px;border-color:#e5eaf4;border-radius:14px;background:#fafbff}
+#adminPanel .plan-editor-row label{color:#64718e;font-weight:800}
+#adminPanel .plan-editor-row input{min-height:42px;border-radius:9px;background:#fff}
+#adminPanel .admin-view .subpanel{max-width:none;background:#f8faff;border-color:#e5eaf4}
+#adminPanel .admin-view .text-link{font-weight:800}
+#adminPanel #adminSettingsView p{line-height:1.8}
+#adminPanel #adminDataMsg{margin-top:14px}
+body.dark.workspace-mode{background:#0e1729}
+body.dark #adminLoginPage .auth-card,body.dark #adminPanel .admin-view{background:#17243a;border-color:#2b3a56;box-shadow:0 14px 38px #0003}
+body.dark #adminLoginPage .auth-heading h2,body.dark #adminPanel .admin-view .admin-summary .stat strong,body.dark #adminPanel .order-card>b{color:#edf2ff}
+body.dark #adminLoginPage label,body.dark #adminPanel .admin-view td{color:#d2dcf2}
+body.dark #adminPanel .admin-view th{background:#202e48;color:#b8c6e4}
+body.dark #adminPanel .admin-view td,body.dark #adminPanel .admin-view .table-wrap{border-color:#2b3a56}
+body.dark #adminPanel .admin-view .admin-summary .stat,body.dark #adminPanel .order-card,body.dark #adminPanel .plan-editor-row{background:#1c2a43;border-color:#30405e}
+body.dark #adminPanel .admin-view .admin-summary .stat span,body.dark #adminPanel .order-card p{color:#aab8d2}
+body.dark #adminPanel .order-actions button{background:#202f49;border-color:#3b4c6b;color:#e4ebfb}
+@media(max-width:900px){
+ #adminPanel .admin-shell{grid-template-columns:1fr;gap:13px}
+ #adminPanel .admin-sidebar{position:relative;top:0;height:auto;min-height:0;max-height:none;overflow:visible;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;padding:13px}
+ #adminPanel .admin-sidebar .side-brand{width:100%;padding:5px 9px 14px}
+ #adminPanel .admin-sidebar .sidebar-kicker{width:100%}
+ #adminPanel .admin-sidebar .admin-nav{width:auto;flex:1 1 145px}
+ #adminPanel .admin-sidebar .admin-logout-nav{margin-top:4px;border-top:0}
+ #adminPanel .admin-content{padding-top:0}
+}
+@media(max-width:600px){
+ #adminPanel .admin-content>.dash-heading{align-items:flex-start;flex-direction:column}
+ #adminPanel .admin-content>.dash-heading .settings-actions{width:100%}
+ #adminPanel .admin-view{padding:18px 14px;border-radius:15px}
+ #adminPanel .admin-view .admin-summary{grid-template-columns:1fr 1fr}
+ #adminPanel .admin-view .admin-summary .stat:last-child{grid-column:1/-1}
+ #adminPanel .admin-sidebar .admin-nav{flex-basis:calc(50% - 6px);font-size:11px}
+ #adminLoginPage .auth-card{padding:25px 20px}
+}
