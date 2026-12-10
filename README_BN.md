@@ -28,13 +28,16 @@
 ## ডাটাবেস
 প্রাথমিক সেটআপে `profiles`, `links`, `orders`, প্রয়োজনীয় RPC functions, trigger এবং RLS policies আগে থেকে থাকতে হবে। **পুরো `schema.sql` আবার চালাবেন না**—আগে তৈরি trigger/table-এ duplicate error হতে পারে।
 
-এই repository-র অতিরিক্ত migration-গুলো Supabase SQL Editor-এ একই project-এ নিচের ক্রমে একবার করে প্রয়োগ ও যাচাই করতে হবে:
+এই repository-র migration-গুলো একই Supabase project-এ প্রয়োগ করতে হবে। বর্তমান A J SHORT LINK প্রজেক্টে নিচের migration-গুলো প্রয়োগ করে যাচাই করা হয়েছে:
 1. `supabase/migrations/202612090001_admin_account_directory.sql`
-2. `supabase/migrations/202612090002_correct_p7_quota_and_admin_auth.sql`
-3. `supabase/migrations/202612090003_short_links_and_unique_clicks.sql`
-4. `supabase/migrations/202612100001_database_backed_plan_management.sql`
+2. `supabase/migrations/202612090003_short_links_and_unique_clicks.sql`
+3. `supabase/migrations/202612100001_database_backed_plan_management.sql`
+4. `supabase/migrations/202612100002_preserve_pending_order_snapshots.sql`
+5. `supabase/migrations/202612100003_security_hardening_and_rls_performance.sql`
 
-Migration প্রয়োগ না হলে Registered Users/Live Accounts, Unique Clicks বা database-backed Manage Plans/নতুন Order snapshot ঠিকভাবে কাজ নাও করতে পারে। Migration সফল হয়েছে বলে ধরে নেবেন না—Supabase-এ ফলাফল যাচাই করুন।
+**গুরুত্বপূর্ণ:** `202612090002_correct_p7_quota_and_admin_auth.sql` পুরোনো/legacy migration। বর্তমান ডাটাবেসে এর প্রয়োজনীয় Admin authorization ও ৪০০-link quota logic আগে থেকেই আছে; নতুন snapshot-ভিত্তিক approval migration-এর পরে এটি চালালে পুরোনো approval function ফিরে আসতে পারে। তাই বর্তমান প্রজেক্টে এটি আলাদাভাবে চালাবেন না।
+
+Migration প্রয়োগের পর Supabase Migration History, তিনটি plan row, Admin RPC, order snapshot trigger, private payment-proofs bucket এবং unique-click table যাচাই করুন।
 
 ## পেমেন্ট
 - bKash: +880 1777-986976
