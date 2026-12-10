@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/three-panel-premium-redesign
+      - integration/three-panel-premium-redesign
   pull_request:
     branches:
       - main
