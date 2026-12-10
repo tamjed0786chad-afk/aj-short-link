@@ -158,7 +158,7 @@ begin
   new.plan_link_quota := p.link_quota;
   return new;
 end;
-$;
+$$;
 
 revoke all on function public.set_order_plan_snapshot() from public, anon, authenticated;
 create trigger orders_snapshot_plan_terms
