@@ -30,6 +30,9 @@ create table public.orders (
   user_id uuid not null references auth.users(id) on delete cascade,
   email text not null,
   plan text not null check (plan in ('p7','p15','p30')),
+  plan_price_usd numeric(10,2),
+  plan_duration_days integer,
+  plan_link_quota integer,
   payment_method text not null check (payment_method in ('bkash','binance')),
   transaction_id text,
   proof_path text not null,
@@ -220,6 +223,7 @@ set search_path = ''
 as $$
 declare
   o public.orders%rowtype;
+  p public.subscription_plans%rowtype;
   d integer;
   q integer;
 begin
@@ -232,10 +236,10 @@ begin
     raise exception 'Order not pending';
   end if;
 
-  if o.plan = 'p7' then d := 7; q := 400;
-  elsif o.plan = 'p15' then d := 15; q := 500;
-  else d := 30; q := 1300;
-  end if;
+  select * into p from public.subscription_plans where code = o.plan and is_active = true;
+  if not found then raise exception 'Selected plan is unavailable'; end if;
+  d := coalesce(o.plan_duration_days, p.duration_days);
+  q := coalesce(o.plan_link_quota, p.link_quota);
 
   update public.profiles
   set subscription_expires_at = now() + make_interval(days => d),
