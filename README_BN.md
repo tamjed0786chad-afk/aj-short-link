@@ -36,3 +36,11 @@
 
 ## প্রকাশের আগে পরীক্ষা
 নতুন test Gmail দিয়ে registration, email verification, login, trial link create, link redirect, click count, edit/stop/start/delete, order submit, Admin proof view, approve/reject এবং expiry/quota পরীক্ষা করুন। Production customer নেওয়ার আগে এসব পরীক্ষা শেষ করুন।
+
+
+## নতুন Plan Management Migration
+Admin Panel-এর Manage Plans থেকে package price, duration ও link quota পরিবর্তন করতে Supabase SQL Editor-এ এই migration চালাতে হবে:
+
+`supabase/migrations/202612100001_database_backed_plan_management.sql`
+
+এই migration subscription plan catalog, admin-only update policy, server-assigned order term snapshots এবং approval function আপডেট করে। নতুন migration চালানোর আগে আগের migration-গুলো একই Supabase project-এ সঠিক ক্রমে প্রয়োগ করা আছে কি না যাচাই করুন।
