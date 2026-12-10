@@ -41,7 +41,8 @@ create or replace function public.is_aj_admin()
 returns boolean
 language sql stable
 as $$
-  select coalesce((auth.jwt() ->> 'email') = 'noyonhossainaaaaaa@gmail.com', false);
+  select auth.uid() is not null
+     and lower(coalesce(auth.jwt() ->> 'email', '')) = 'noyonhossainaaaaaa@gmail.com';
 $$;
 
 -- Create a profile automatically when a new Auth user registers.
