@@ -65,3 +65,29 @@ main{max-width:1600px;padding-left:24px;padding-right:24px}
 }
 
 #paymentCheckout[hidden]{display:none!important}
+
+
+/* Customer workspace: keep the navigation as a permanent left sidebar at every viewport size. */
+#dashboard .customer-shell{display:grid!important;grid-template-columns:230px minmax(0,1fr)!important;gap:24px!important;align-items:start!important}
+#dashboard .customer-sidebar{position:sticky!important;top:92px!important;min-height:calc(100vh - 112px)!important;width:100%!important;display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;padding:23px 15px!important}
+#dashboard .customer-sidebar .side-brand{width:auto!important;padding:4px 10px 22px!important}
+#dashboard .customer-sidebar .customer-nav{width:100%!important;min-width:0!important;justify-content:flex-start!important;padding:12px 13px!important;font-size:13px!important}
+#dashboard .customer-sidebar .customer-sidebar-bottom{width:100%!important;margin-top:auto!important;display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;gap:8px!important;padding-top:16px!important}
+#dashboard .customer-content{min-width:0!important}
+#dashboard .customer-view[hidden]{display:none!important}
+@media(max-width:760px){
+ #dashboard .customer-shell{grid-template-columns:176px minmax(0,1fr)!important;gap:12px!important}
+ #dashboard .customer-sidebar{padding:14px 9px!important;top:84px!important}
+ #dashboard .customer-sidebar .customer-nav{padding:10px 8px!important;font-size:11px!important;white-space:normal!important}
+ #dashboard .customer-sidebar .side-brand{font-size:13px!important;padding:4px 5px 14px!important}
+ #dashboard .customer-sidebar .customer-sidebar-bottom{margin-top:auto!important;flex-direction:column!important}
+ #dashboard .customer-content .dash-heading{padding-top:18px!important}
+}
+@media(max-width:520px){
+ main{padding-left:8px!important;padding-right:8px!important}
+ #dashboard .customer-shell{grid-template-columns:132px minmax(0,1fr)!important;gap:8px!important}
+ #dashboard .customer-sidebar{padding:10px 6px!important}
+ #dashboard .customer-sidebar .customer-nav{font-size:10px!important;padding:9px 6px!important;gap:5px!important}
+ #dashboard .customer-sidebar .side-brand{font-size:11px!important;overflow-wrap:anywhere}
+ #dashboard .customer-content .section-card{padding:12px!important}
+}
