@@ -11,7 +11,7 @@ const adminDb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_
 });
 const $ = id => document.getElementById(id);
 const PLAN_INFO = {
- p7:{label:"$2 · 600 links · 7 days",days:7,links:400,usd:2},
+ p7:{label:"$2 · 600 links · 7 days",days:7,links:600,usd:2},
  p15:{label:"$3 · 500 links · 15 days",days:15,links:500,usd:3},
  p30:{label:"$5 · 1,300 links · 30 days",days:30,links:1300,usd:5}
 };
