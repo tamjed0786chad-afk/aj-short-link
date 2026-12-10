@@ -16,7 +16,7 @@ export default async function handler(req,res){
   const rest=async(path,opts={})=>{const {headers:extraHeaders,...fetchOpts}=opts;const r=await fetch(url+"/rest/v1/"+path,{...fetchOpts,headers:{...headers,...(extraHeaders||{})}});const t=await r.text();if(!r.ok)throw Error(t||"Database request failed");return t?JSON.parse(t):null};
   const action=req.method==="GET"?(req.query?.action||"overview"):req.body?.action;
   if(action==="orders"){
-   const rows=await rest("orders?select=id,user_id,email,plan,payment_method,transaction_id,proof_path,status,created_at&order=created_at.desc");
+   const rows=await rest("orders?select=id,user_id,email,plan,plan_price_usd,plan_duration_days,plan_link_quota,payment_method,transaction_id,proof_path,status,created_at&order=created_at.desc");
    return res.status(200).json({orders:rows});
   }
   if(action==="overview"){
