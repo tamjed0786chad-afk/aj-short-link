@@ -99,7 +99,9 @@ function startAdminInboxPolling(){if(adminInboxPoll)clearInterval(adminInboxPoll
 function stopAdminInboxPolling(){if(adminInboxPoll){clearInterval(adminInboxPoll);adminInboxPoll=null}adminInboxPrimed=false;lastPendingOrderIds=new Set()}
 $("adminBack").addEventListener("click",()=>{stopAdminInboxPolling();setWorkspaceMode(!!user);show("adminPanel",false);show("adminLoginPage",false);show("dashboard",!!user);show("auth",!user);show("features",false);show("logout",!!user);isAdminSession=false});
 $("adminLogout").addEventListener("click",async()=>{await adminDb.auth.signOut();stopAdminInboxPolling();adminUser=null;isAdminSession=false;setWorkspaceMode(!!user);show("adminPanel",false);show("adminLoginPage",false);show("dashboard",!!user);show("auth",!user);show("features",false);show("logout",!!user);message("adminMsg","Admin থেকে Logout হয়েছে।")});
-$("refreshOrders").addEventListener("click",loadAdminInbox);\n$("refreshAdminPayments").addEventListener("click",loadAdminPaymentHistory);\n$("adminPasswordReset").addEventListener("click",async()=>{const {error}=await adminDb.auth.resetPasswordForEmail(ADMIN_EMAIL,{redirectTo:location.origin});message("adminSettingsMsg",error?friendlyError(error):"Admin Gmail-এ password reset link পাঠানোর অনুরোধ করা হয়েছে।",!!error)});
+$("refreshOrders").addEventListener("click",loadAdminInbox);
+$("refreshAdminPayments").addEventListener("click",loadAdminPaymentHistory);
+$("adminPasswordReset").addEventListener("click",async()=>{const {error}=await adminDb.auth.resetPasswordForEmail(ADMIN_EMAIL,{redirectTo:location.origin});message("adminSettingsMsg",error?friendlyError(error):"Admin Gmail-এ password reset link পাঠানোর অনুরোধ করা হয়েছে।",!!error)});
 $("refreshPaymentHistory").addEventListener("click",loadPaymentHistory);
 async function loadPaymentHistory(){
  if(!user)return;
