@@ -2,8 +2,8 @@
 const SUPABASE_URL = "https://tjvgaksezrsklsgomrfc.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_yiKHobuQxnHNTST2FihgMQ_I3GpmiSq";
 const ADMIN_EMAIL = "noyonhossainaaaaaa@gmail.com";
-// Always publish customer short links on the stable production domain, including Preview testing.
-const SHORT_LINK_BASE = "https://aj-short-link.vercel.app";
+// Use the same host currently serving the app, so Preview links work in Preview and Production links work in Production.
+const SHORT_LINK_BASE = window.location.origin;
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 // Separate auth storage prevents Admin login from replacing the customer's session.
 const adminDb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
