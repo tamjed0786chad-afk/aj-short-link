@@ -91,3 +91,8 @@ main{max-width:1600px;padding-left:24px;padding-right:24px}
  #dashboard .customer-sidebar .side-brand{font-size:11px!important;overflow-wrap:anywhere}
  #dashboard .customer-content .section-card{padding:12px!important}
 }
+
+
+/* Keep the public header/footer exclusive to the first (authentication) page. */
+body.workspace-mode .topbar,body.workspace-mode footer{display:none!important}
+body.workspace-mode main{padding-top:12px}
