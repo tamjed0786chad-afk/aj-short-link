@@ -16,7 +16,8 @@ const PLAN_INFO = {
  p30:{label:"$5 · 1,300 links · 30 days",days:30,links:1300,usd:5,active:true}
 };
 let user=null,adminUser=null,authMode="login",selectedPlan=null,isAdminSession=false,adminLoginInProgress=false,availableLinks=0,adminInboxPrimed=false,adminInboxPoll=null;
-const show=(id,yes)=>{if($(id))$(id).hidden=!yes};\nfunction orderPlanLabel(o){return o.plan_duration_days&&o.plan_link_quota&&o.plan_price_usd!=null?`${o.plan_price_usd} · ${Number(o.plan_link_quota).toLocaleString()} links · ${o.plan_duration_days} days`:(PLAN_INFO[o.plan]?.label||o.plan)}
+const show=(id,yes)=>{if($(id))$(id).hidden=!yes};
+function orderPlanLabel(o){return o.plan_duration_days&&o.plan_link_quota&&o.plan_price_usd!=null?`${o.plan_price_usd} · ${Number(o.plan_link_quota).toLocaleString()} links · ${o.plan_duration_days} days`:(PLAN_INFO[o.plan]?.label||o.plan)}
 const setWorkspaceMode=active=>document.body.classList.toggle("workspace-mode",!!active);
 function message(id,text,error=false){const el=$(id);if(!el)return;el.textContent=text||"";el.classList.toggle("error",!!error)}
 function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
