@@ -96,3 +96,15 @@ main{max-width:1600px;padding-left:24px;padding-right:24px}
 /* Keep the public header/footer exclusive to the first (authentication) page. */
 body.workspace-mode .topbar,body.workspace-mode footer{display:none!important}
 body.workspace-mode main{padding-top:12px}
+
+
+/* Final layout corrections: five customer metrics, six-column link table, isolated admin views. */
+.customer-link-stats{grid-template-columns:repeat(5,minmax(0,1fr))}
+#myLinks th:nth-child(5),#myLinks td:nth-child(5){width:10%;min-width:0}
+#myLinks th:nth-child(6),#myLinks td:nth-child(6){width:28%;min-width:0}
+#myLinks tbody td:nth-child(5)::before{content:"Status";display:block;margin-bottom:7px;color:var(--muted);font-size:10px;font-weight:800}
+#myLinks tbody td:nth-child(6){grid-column:1/-1}
+#myLinks tbody td:nth-child(6)::before{content:"Actions";display:block;margin-bottom:7px;color:var(--muted);font-size:10px;font-weight:800}
+.admin-view[hidden]{display:none!important}
+@media(max-width:1100px){.customer-link-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.customer-link-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
