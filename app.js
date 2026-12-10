@@ -11,7 +11,7 @@ const adminDb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_
 });
 const $ = id => document.getElementById(id);
 const PLAN_INFO = {
- p7:{label:"$2 · 400 links · 7 days",days:7,links:400,usd:2},
+ p7:{label:"$2 · 600 links · 7 days",days:7,links:400,usd:2},
  p15:{label:"$3 · 500 links · 15 days",days:15,links:500,usd:3},
  p30:{label:"$5 · 1,300 links · 30 days",days:30,links:1300,usd:5}
 };
@@ -62,7 +62,7 @@ async function refreshDashboard(){
  const remaining=paid?profile.subscription_links_total-profile.subscription_links_used:trial?profile.trial_links_total-profile.trial_links_used:0,end=paid?paidEnd:trial?trialEnd:null;
  availableLinks=Math.max(0,remaining);$("longUrl").disabled=availableLinks<=0;$("make").disabled=availableLinks<=0;
  if(availableLinks<=0)message("linkMsg","আপনার Link limit বা মেয়াদ শেষ। নতুন প্যাকেজ চালু হলে আবার Link তৈরি করতে পারবেন।");else if($("linkMsg").textContent.includes("Link limit")||$("linkMsg").textContent.includes("মেয়াদ শেষ"))message("linkMsg","");
- const planName=paid?(profile.subscription_links_total===400?PLAN_INFO.p7.label:profile.subscription_links_total===600?"$2 · 600 links · 7 days (legacy)":profile.subscription_links_total===500?PLAN_INFO.p15.label:profile.subscription_links_total===1300?PLAN_INFO.p30.label:"Paid subscription"):trial?"Free Trial · 20 links · 3 days":"Expired — choose a plan";
+ const planName=paid?(profile.subscription_links_total===600?PLAN_INFO.p7.label:profile.subscription_links_total===400?"$2 · 400 links · 7 days (legacy)":profile.subscription_links_total===500?PLAN_INFO.p15.label:profile.subscription_links_total===1300?PLAN_INFO.p30.label:"Paid subscription"):trial?"Free Trial · 20 links · 3 days":"Expired — choose a plan";
  $("left").textContent=Math.max(0,remaining);$("days").textContent=end?Math.max(0,Math.ceil((end.getTime()-now)/86400000)):0;
  $("total").textContent=links.length;$("clicks").textContent=links.reduce((s,x)=>s+Number(x.clicks||0),0);$("uniqueClicks").textContent=links.reduce((s,x)=>s+Number(x.unique_clicks||0),0);
  await loadPaymentHistory();
